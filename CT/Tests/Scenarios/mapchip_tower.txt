@@ -1,0 +1,36 @@
+# Test_Mapchip の北「塔の中」（確かめ用 3 部屋。2026-11-29 見せ方と配置の道具 段階 4）：場所の空で外が黒・見下ろす青空・白い空間に変わる → 浜辺へ戻ると見上げる空に戻る
+# 小さい部屋（T1・T3）はカメラが部屋の真ん中に止まる・奥の壁（面 3 段）に入れない・下へ続く外壁がある
+scene Test_Mapchip
+wait 1
+warp 34.5,39                             # T1（閉じた部屋）の中。床 x30〜39・y36〜42
+wait 2.5
+expect eval PresentationDirector.CurrentSkyName == "Sky_黒"
+expect eval PresentationDirector.CurrentSkyMode == SkyViewMode.LookDown
+expect eval UnityEngine.Mathf.Abs(UnityEngine.Camera.main.transform.position.x - 35f) < 0.1f   # カメラの範囲 x29.5〜40.5（画面より狭い）の真ん中に止まる
+expect eval UnityEngine.GameObject.Find("Grid（塔の中）/下へ続く外壁（自動）") != null && UnityEngine.GameObject.Find("Grid（塔の中）/下へ続く外壁（自動）").transform.childCount >= 4
+key UpArrow 3000                         # 奥の壁へ歩く（面 y43〜45・縁 y46）
+expect eval UnityEngine.Object.FindAnyObjectByType<PlayerSwitchManager>().CurrentPlayer.transform.position.y < 43.05f   # 壁の面に入らない
+capture tower_black
+warp 34.5,36.8                           # T1 の手前（手前の壁の面 y33〜35 と、その下へ続く外壁が映る）
+wait 1
+expect eval UnityEngine.Object.FindAnyObjectByType<PlayerSwitchManager>().CurrentPlayer.transform.position.y > 36.7f
+capture tower_black_front
+warp 49.5,40                             # T2（吹き抜け）
+wait 2.5
+expect eval PresentationDirector.CurrentSkyName == "Sky_青空"
+expect eval PresentationDirector.CurrentSkyMode == SkyViewMode.LookDown
+expect eval PresentationDirector.SkyPresence > 0.95f
+capture tower_sky
+warp 49.5,36.2                           # T2 の手前（崩れた所 x50〜51 から外が見える）
+wait 1
+capture tower_sky_front
+warp 60.5,39                             # T3（記憶の部屋）
+wait 2.5
+expect eval PresentationDirector.CurrentSkyName == "Sky_白い空間"
+expect eval UnityEngine.Mathf.Abs(UnityEngine.Camera.main.transform.position.x - 60.5f) < 0.1f   # カメラの範囲 x56.5〜64.5 の真ん中
+capture tower_white
+warp 38,8.5                              # 浜辺へ（場所の空の外）
+wait 2.5
+expect eval PresentationDirector.CurrentSkyMode == SkyViewMode.LookUp   # シーンの見え方（見上げる）に戻る
+expect eval PresentationDirector.CurrentSkyName != "Sky_白い空間"
+expect no-error

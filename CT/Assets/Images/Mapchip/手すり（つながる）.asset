@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b52457860fbf31240bf885d5b38f1737, type: 3}
+  m_Name: "\u624B\u3059\u308A\uFF08\u3064\u306A\u304C\u308B\uFF09"
+  m_EditorClassIdentifier: Assembly-CSharp::ConnectTile
+  straight: {fileID: 21300000, guid: 9a733c10b53b56343b16be6113546839, type: 3}
+  straightVertical: {fileID: 0}
+  cornerUpRight: {fileID: 0}
+  endRight: {fileID: 21300000, guid: c06bba7ddf73b944d849f79313c04df2, type: 3}
+  endLeft: {fileID: 0}
+  horizontalOnly: 1
+  connectsTo: []
+  color: {r: 1, g: 1, b: 1, a: 1}

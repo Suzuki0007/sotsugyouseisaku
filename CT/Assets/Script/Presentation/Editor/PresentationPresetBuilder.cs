@@ -137,7 +137,8 @@ public static class PresentationPresetBuilder
         Sky("Sky_夜明け", "上は紺・地平線は桃色と橙。星が少し残る", new Color(0.16f, 0.2f, 0.42f), new Color(1.0f, 0.66f, 0.48f), 0.12f, 0.4f, new Color(0.95f, 0.72f, 0.72f), 0.2f, 0.25f, new Color(0.35f, 0.32f, 0.42f), 0.4f, overwrite, log);
         Sky("Sky_夕焼け", "上は紫・地平線は橙", new Color(0.35f, 0.25f, 0.5f), new Color(1.0f, 0.5f, 0.22f), 0.12f, 0.5f, new Color(0.9f, 0.45f, 0.35f), 0.25f, 0.0f, new Color(0.45f, 0.33f, 0.3f), 0.45f, overwrite, log);
         Sky("Sky_夜", "紺の夜空と星", new Color(0.02f, 0.03f, 0.08f), new Color(0.08f, 0.12f, 0.25f), 0.1f, 0.15f, new Color(0.2f, 0.25f, 0.35f), 0.15f, 1.0f, new Color(0.08f, 0.1f, 0.16f), 0.3f, overwrite, log);
-        Sky("Sky_ダリの空", "ダリの絵：上は青緑・地平線は淡い黄色・白い雲", new Color(0.25f, 0.55f, 0.6f), new Color(0.95f, 0.9f, 0.7f), 0.1f, 0.45f, Color.white, 0.2f, 0.0f, new Color(0.7f, 0.62f, 0.45f), 0.55f, overwrite, log);
+        Sky("Sky_白い空間", "回想・塔の最上階・記憶の部屋：何もない白（雲・星なし。見下ろすときも地面は見えない）。壁の縁が暗いので部屋の形は溶けない", new Color(0.93f, 0.93f, 0.91f), new Color(1.0f, 1.0f, 0.98f), 0.2f, 0.0f, Color.white, 0.0f, 0.0f, new Color(0.95f, 0.95f, 0.93f), 0.0f, overwrite, log);
+        Sky("Sky_ダリの空","ダリの絵：上は青緑・地平線は淡い黄色・白い雲", new Color(0.25f, 0.55f, 0.6f), new Color(0.95f, 0.9f, 0.7f), 0.1f, 0.45f, Color.white, 0.2f, 0.0f, new Color(0.7f, 0.62f, 0.45f), 0.55f, overwrite, log);
 
         // 青と黄色の哀愁（11-26 依頼書 CT_mood_blue_yellow。明るさ → 色の塗り替え。値は presets.json から）
         BuildBlueYellow(overwrite, log);

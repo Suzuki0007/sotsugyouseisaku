@@ -4,7 +4,7 @@
 // 1) 2 マスの配管 Haikan.1・Haikan.2 を 1 マスずつにも切る（全体の絵も残す）
 // 2) 足元で立つ物（本棚 Hontana.1・割れた板 Object.1）は、足元を基準（ピボット）にする
 // 3) 1 マスのタイルを作る（向き違いは反転で：崩れた壁の左右・手すりの左端）。配管のつながる向きの違いは、次の段階の「つながるタイル」で作る
-// 4) パレット Mapchip の下の段（-8・-9）に足す
+// 4) パレット Mapchip の下の段（-9・-10）に足す（-8 段はつながるタイル＝レシピ mapchip_connect_tiles）
 // 5) 継ぎ目の対策（MapchipSeamFix：取り込み設定をそろえ直し、アトラスに入れ直す）
 const string Dir = "Assets/Images/Mapchip/";
 const string Palette = "Assets/Images/Mapchip/Mapchip.prefab";
@@ -58,8 +58,7 @@ System.Func<string, string, UnityEngine.Matrix4x4, UnityEngine.Tilemaps.Tile> Ma
   t.flags = UnityEngine.Tilemaps.TileFlags.LockColor | UnityEngine.Tilemaps.TileFlags.LockTransform;
   UnityEditor.EditorUtility.SetDirty(t); Log.Append("tile ").Append(name).Append("\n"); return t; };
 var id = UnityEngine.Matrix4x4.identity; var flipX = UnityEngine.Matrix4x4.Scale(new UnityEngine.Vector3(-1, 1, 1));
-var pValveL = MakeTile("Haikan.1:Haikan.1_左", "配管_バルブ（左）", id);
-var pValveR = MakeTile("Haikan.1:Haikan.1_右", "配管_バルブ（右）", id);
+// バルブの 2 マスは「つながるタイル」（レシピ mapchip_connect_tiles。11-29 段階 3）で作る
 var pStraight = MakeTile("Haikan.2:Haikan.2_まっすぐ", "配管_横", id);
 var pBendRD = MakeTile("Haikan.2:Haikan.2_曲がり", "配管_曲がり（右と下）", id);
 var pBendUR = MakeTile("Haikan.3", "配管_曲がり（上と右）", id);
@@ -75,12 +74,12 @@ UnityEditor.AssetDatabase.SaveAssets();
 var root = UnityEditor.PrefabUtility.LoadPrefabContents(Palette);
 var tm = root.GetComponentInChildren<UnityEngine.Tilemaps.Tilemap>();
 System.Action<int, UnityEngine.Tilemaps.TileBase[]> Row = (y, tiles) => { for (int i = 0; i < tiles.Length; i++) tm.SetTile(new UnityEngine.Vector3Int(-1 + i, y, 0), tiles[i]); };
-Row(-8, new UnityEngine.Tilemaps.TileBase[]{ pStraight, pBendRD, pBendUR, pValveL, pValveR });
+Row(-10, new UnityEngine.Tilemaps.TileBase[]{ pStraight, pBendRD, pBendUR });   // 1 枚ずつ手で選ぶ配管（ふだんは -8 段の「配管（つながる）」で塗る）
 Row(-9, new UnityEngine.Tilemaps.TileBase[]{ wallL, wallR, window, railL, rail, railR });
 tm.CompressBounds();
 UnityEditor.PrefabUtility.SaveAsPrefabAsset(root, Palette);
 UnityEditor.PrefabUtility.UnloadPrefabContents(root);
-Log.Append("palette rows -8..-9 set\n");
+Log.Append("palette rows -9..-10 set\n");
 
 // ---- 5) 継ぎ目の対策（取り込み設定とアトラス） ----
 Log.Append(MapchipSeamFix.Fix()).Append("\n");

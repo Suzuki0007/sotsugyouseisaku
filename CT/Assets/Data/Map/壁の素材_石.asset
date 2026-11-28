@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WallStyle
   face: {fileID: 11400000, guid: 318c4f8365f0958488fac6f68b6b62d8, type: 2}
   faceRows: 2
+  tint: {r: 1, g: 1, b: 1, a: 1}
   rimDown: {fileID: 11400000, guid: 8f781095a5b95d54c831c34c644a9711, type: 2}
   rimUp: {fileID: 11400000, guid: f2d9784be74684a4a99d3c4272492562, type: 2}
   rimLeft: {fileID: 11400000, guid: b507c0a414ebf8745916a37c439e1366, type: 2}

@@ -154,6 +154,7 @@ public class PresentationDirector : MonoBehaviour
     // 範囲
     private AreaTone currentArea;
     private WeatherArea currentWeatherArea;
+    private SkyArea currentSkyArea;
 
     // 天候
     private readonly WeatherLayer[] weatherLayers = new WeatherLayer[LayerCount];
@@ -455,6 +456,7 @@ public class PresentationDirector : MonoBehaviour
         }
         currentArea = null;
         currentWeatherArea = null;
+        currentSkyArea = null;
         darknessSource = null;
         darkness = 0.0f;
 
@@ -1262,6 +1264,30 @@ public class PresentationDirector : MonoBehaviour
             currentWeatherArea = bestWeather;
             weatherLayers[(int)PresentationLayer.Area] = bestWeather != null ? new WeatherLayer { set = true, preset = bestWeather.Weather } : default;
             StartWeather(seconds);
+        }
+
+        // 場所の空（11-29）
+        SkyArea bestSky = null;
+        IReadOnlyList<SkyArea> skies = SkyArea.Active;
+        for(int i = 0; i < skies.Count; i++)
+        {
+            SkyArea a = skies[i];
+            if(a.Contains(p) && (bestSky == null || a.Priority > bestSky.Priority)) { bestSky = a; }
+        }
+        if(bestSky != currentSkyArea)
+        {
+            float seconds = bestSky != null ? bestSky.BlendSeconds : (currentSkyArea != null ? currentSkyArea.BlendSeconds : 0.0f);
+            currentSkyArea = bestSky;
+            if(sky != null)
+            {
+                if(bestSky == null) { sky.SetArea(false, null, false, SkyViewMode.LookUp, false, seconds); }
+                else
+                {
+                    bool over = bestSky.Mode != SkyArea.ModeChoice.Scene;
+                    SkyViewMode m = bestSky.Mode == SkyArea.ModeChoice.LookDown ? SkyViewMode.LookDown : SkyViewMode.LookUp;
+                    sky.SetArea(true, bestSky.Sky, over, m, bestSky.TowerWall, seconds);
+                }
+            }
         }
     }
 

@@ -43,7 +43,14 @@ var tPile = P(PlanKind.Pile, "積もる物", new UnityEngine.Color(1f, 1f, 1f));
   s.face = T("Kabe.1"); s.faceRows = 2;
   s.rimDown = T("Kabe.2"); s.rimUp = T("Kabe.2_縁が上"); s.rimLeft = T("Kabe.2_縁が左"); s.rimRight = T("Kabe.2_縁が右");
   s.crumbleRight = T("Kabe.3_右が崩れ"); s.crumbleLeft = T("Kabe.3_左が崩れ");
-  UnityEditor.EditorUtility.SetDirty(s); Log.Append("wall style 石\n"); }
+  UnityEditor.EditorUtility.SetDirty(s); Log.Append("wall style 石\n");
+  // 塔の中（11-29 段階 4）：面 3 段（本棚＝約 3.2 マスが壁の縁の下に収まる）・少し暗く冷たい色
+  var tpath = "Assets/Data/Map/壁の素材_塔の中.asset";
+  var tw = UnityEditor.AssetDatabase.LoadAssetAtPath<WallStyle>(tpath);
+  if (tw == null) { tw = UnityEngine.ScriptableObject.CreateInstance<WallStyle>(); UnityEditor.AssetDatabase.CreateAsset(tw, tpath); }
+  tw.face = s.face; tw.faceRows = 3; tw.tint = new UnityEngine.Color(0.78f, 0.77f, 0.86f, 1f);
+  tw.rimDown = s.rimDown; tw.rimUp = s.rimUp; tw.rimLeft = s.rimLeft; tw.rimRight = s.rimRight; tw.crumbleRight = s.crumbleRight; tw.crumbleLeft = s.crumbleLeft;
+  UnityEditor.EditorUtility.SetDirty(tw); Log.Append("wall style 塔の中\n"); }
 UnityEditor.AssetDatabase.SaveAssets();
 
 // ---- パレット「設計図」 ----

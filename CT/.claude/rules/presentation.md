@@ -4,6 +4,7 @@ paths:
   - "Assets/Resources/Presentation/**"
   - "Assets/Script/StageDarkness/**"
   - "Assets/Script/Map/Look/AreaTone.cs"
+  - "Assets/Script/Presentation/SkyArea.cs"
   - "Assets/Script/Map/Look/LightFlicker.cs"
   - "Assets/Script/Camera/SubtitleStyle.cs"
   - "Assets/Shaders/UIScreen.shader"
@@ -36,6 +37,7 @@ paths:
 - 段階 5：空。`SkyPreset`（`Resources/Presentation/Sky/`、`Find<T>` の対象に足した）・`SkyValues`（presence＝出ている割合。片方が空なしのときは形と色を変えずに薄くする）・`SkyView`（窓口が AddComponent。層は既定＜イベントの 2 つだけ。回想・範囲の層はない。セーブ `Presentation/<シーン>/Sky`〔イベントの層だけ〕、`ResetForScene(cam, 保存の文字)`）。絵はカメラの子（並び順 -32000〜、Unlit＝`Mat_Weather_Unlit`、奥行き z+50）。見え方 `SkyViewMode`（`ScenePresentation` の「外側の見え方」、シーンごと）：**見上げる**＝グラデーション（不透明）→ 星 → 雲（ずれ 0.12）／**見下ろす**＝地面（ずれ 0.3）→ かすみ（グラデーション。上ほど不透明＝遠いほどかすむ、下ほど地面が透ける）→ 下の雲（ずれ 0.6・大きさ 0.75）＋**下へ続く外壁**（`MapArea.TryGetViewRect` の下の端から 6 マス、ワールドに置く＝シーンの物）。11-27 ユーザーの指示「室内は塔を輪切りにして斜め上から見ている」→ 見下ろすを足した（真上は見えないので空ではなく、空気遠近のかすみ越しの地面と、遠いほど動きの小さい層で奥行き）。部品 `SkyEventAction`「空を変える」。白ベースの色調 `Mood_白い廃墟`・`Mood_ダリの午後`（`MoodWithLens` で縁・光漏れも入れる。`EditorSet` が黒の寄せ〔lift〕も入れるようにした）。
 - 段階 6：試し用マップの東の広場に一番南の列 y21.8（画面の縁・光漏れ〔色調の台座＋見本 `Mood_見本_画面の縁`・`Mood_見本_光漏れ`〕(-105)・太陽 (-102.6、太陽は (-105.5, 27) 非表示）・映画の字幕 (-100.2、7 秒)・空 (-97)・空の見え方 (-94.6)）。`PresentationStation.Kind` に Sky=7・SkyView=8・Sun=9（末尾に足した）、全部戻すが空・見え方・太陽も戻す。広場の東の端 x -98〜に `CameraArea`（優先度 2、東へ 8 マス先まで）＝マップの外の空が見える。シナリオ `presentation_lens`（15 件）。重さ（Test_Presentation、光漏れ＋太陽＋空〔見下ろす〕）：処理 p50 2.13 → 2.21ms、ドローコール 21 → 29（`lensA_none`・`lensA_all`）。
 - **いつもの画面の縁**（11-27 ユーザーの指示「色調に関係なく常にかけたい・ビネットも」）：`ScreenFrameSettings`（`Resources/Presentation/ScreenFrame`、`PresentationPresetBuilder` が作る。縁 0.04・角 0.5・ビネット 0.15）。窓口の `ApplyMood` で `WithFrame(moodCurrent)`＝項目ごとに**強い方**（色・形は強い方の値）を、ポストプロセス（ビネット）・レンズの層・会話画面の全部に渡す。重さ `frameWeight`（0〜1、なめらか）＝マップのカメラ（FocusCamera）があるシーンだけ × （イベントの層があればそれ、なければ `ScenePresentation` の「いつもの画面の縁を使う」〔既定オン〕）。イベントの層は `Presentation/<シーン>/Frame`（""・"1"・"0"）にセーブ。部品 `ScreenFrameEventAction`「いつもの画面の縁」。**ビネットが入るので、マップのシーンではポストプロセスがいつもオン**（前は色調が「通常」なら切っていた）。シナリオ `presentation_lens` の最後で、全部戻しても縁が残る（`FrameWeight`）を見ている。
+- **場所の空**（11-29、`SkyArea`。`Docs/マップの見せ方と配置の道具のプラン.md` 段階 4）：空の層は **既定 ＜ 場所 ＜ イベント**（`SkyView.Top`）。窓口の `TickAreas` が操作中のキャラの位置で優先度の大きい SkyArea を選び `SkyView.SetArea`（場所の層はセーブしない）。見え方の上書きあり：シーンの見え方（`sceneMode`／`sceneWall`。`SetMode` は場所の上書きがないときだけ今の見え方に入れる）と違うときは、空が出ていれば**半分の秒数で None へ薄く → `ApplyMode`（作り直し）→ 半分の秒数で出す**（`switchPending`）。`ResetForScene` で場所の層を消す。空のプリセット **Sky_白い空間**（8 つ目。`PresentationPresetBuilder`）。確かめ：シナリオ `mapchip_tower`（14 件）。
 - 注意：Test_Mapchip の「流れる雲の影」（マップより大きく並べる）が、カメラを引くと空の上に四角く暗く見える（ふだんのカメラはマップの中で止まるので見えない）。
 - 確かめ用：`PresentationDirector.LensVisible`・`FlareVisible`・`CurrentSkyName`・`SkyPresence`・`CurrentSkyMode`・`LeakFlashAmount`・`FlashLeakNow()`、`MoodPreset.EditorSetEdge` / `EditorSetLeak(MoodValues)`。
 

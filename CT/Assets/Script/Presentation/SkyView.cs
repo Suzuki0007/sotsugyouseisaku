@@ -61,6 +61,19 @@ public class SkyView : MonoBehaviour
     private SkyViewMode mode = SkyViewMode.LookUp;
     private bool towerWall = true;
 
+    // シーンの見え方（ScenePresentation）と、場所の空（SkyArea）の層（11-29）
+    private SkyViewMode sceneMode = SkyViewMode.LookUp;
+    private bool sceneWall = true;
+    private bool areaSet;
+    private SkyPreset areaPreset;
+    private bool areaModeSet;
+    private SkyViewMode areaMode;
+    private bool areaWall;
+
+    // 見え方を変えるとき：一度空を薄くしてから切り替えて、また出す
+    private bool switchPending;
+    private float switchSeconds;
+
     private SkyValues current = SkyValues.None;
     private SkyValues from = SkyValues.None;
     private SkyValues to = SkyValues.None;
@@ -88,7 +101,10 @@ public class SkyView : MonoBehaviour
 
     public bool IsBlending => blending;
 
-    private SkyPreset Top => eventSet ? eventPreset : basePreset;
+    private SkyPreset Top => eventSet ? eventPreset : (areaSet ? areaPreset : basePreset);
+
+    /// <summary> 場所の空の層があるか（確かめ用） </summary>
+    public bool HasArea => areaSet;
 
     private bool Down => mode == SkyViewMode.LookDown;
 
@@ -105,12 +121,55 @@ public class SkyView : MonoBehaviour
     /// <summary> シーンの見え方（見上げる／見下ろす）と、下へ続く外壁を出すか </summary>
     public void SetMode(SkyViewMode viewMode, bool wall)
     {
+        sceneMode = viewMode;
+        sceneWall = wall;
+        if(!areaModeSet) { ApplyMode(viewMode, wall); }
+    }
+
+    /// <summary> 見え方を今すぐ変える（絵の重ね方・置く物が変わるので作り直す） </summary>
+    private void ApplyMode(SkyViewMode viewMode, bool wall)
+    {
         mode = viewMode;
         towerWall = wall;
-        // 見え方が変わると、絵の重ね方・置く物が変わるので作り直す
         if(root != null) { Destroy(root); root = null; }
+        if(wallRenderer != null) { Destroy(wallRenderer.gameObject); wallRenderer = null; }
         dirty = true;
         Apply();
+    }
+
+    /// <summary>
+    /// 場所の空（SkyArea）の層を入れる・外す。見え方が変わるときは、一度空を薄くしてから切り替える
+    /// </summary>
+    /// <param name="set"> 層があるか（範囲の中にいるか） </param>
+    /// <param name="modeOverride"> 見え方を変えるか（false ならシーンのまま） </param>
+    public void SetArea(bool set, SkyPreset preset, bool modeOverride, SkyViewMode viewMode, bool wall, float seconds)
+    {
+        areaSet = set;
+        areaPreset = set ? preset : null;
+        areaModeSet = set && modeOverride;
+        areaMode = viewMode;
+        areaWall = wall;
+
+        SkyViewMode wantMode = areaModeSet ? areaMode : sceneMode;
+        bool wantWall = areaModeSet ? areaWall : sceneWall;
+        if(wantMode == mode && wantWall == towerWall)
+        {
+            switchPending = false;
+            StartBlend(seconds);
+            return;
+        }
+
+        // 見え方が変わる：空が出ていなければすぐ、出ていれば半分の時間で薄くしてから
+        if(current.presence <= 0.001f || seconds <= 0.0001f)
+        {
+            switchPending = false;
+            ApplyMode(wantMode, wantWall);
+            StartBlend(seconds);
+            return;
+        }
+        switchPending = true;
+        switchSeconds = seconds * 0.5f;
+        BlendTo(SkyValues.None, seconds * 0.5f);
     }
 
     public void SetEvent(SkyPreset preset, float seconds)
@@ -143,9 +202,14 @@ public class SkyView : MonoBehaviour
 
     private void StartBlend(float seconds)
     {
-        from = current;
         SkyPreset top = Top;
-        to = top != null ? top.Values : SkyValues.None;
+        BlendTo(top != null ? top.Values : SkyValues.None, seconds);
+    }
+
+    private void BlendTo(SkyValues target, float seconds)
+    {
+        from = current;
+        to = target;
         time = 0.0f;
         duration = Mathf.Max(0.0f, seconds);
         blending = duration > 0.0001f;
@@ -166,6 +230,12 @@ public class SkyView : MonoBehaviour
         eventPreset = null;
         mode = SkyViewMode.LookUp;
         towerWall = true;
+        sceneMode = SkyViewMode.LookUp;
+        sceneWall = true;
+        areaSet = false;
+        areaPreset = null;
+        areaModeSet = false;
+        switchPending = false;
         if(!string.IsNullOrEmpty(savedEvent))
         {
             eventSet = true;
@@ -196,6 +266,13 @@ public class SkyView : MonoBehaviour
             current = SkyValues.Lerp(from, to, t);
             dirty = true;
             if(time >= duration) { current = to; blending = false; }
+        }
+        // 見え方の切り替え：薄くし終わったら切り替えて、新しい空を出す
+        if(switchPending && !blending)
+        {
+            switchPending = false;
+            ApplyMode(areaModeSet ? areaMode : sceneMode, areaModeSet ? areaWall : sceneWall);
+            StartBlend(switchSeconds);
         }
         if(dirty) { Apply(); }
         Animate(dt);

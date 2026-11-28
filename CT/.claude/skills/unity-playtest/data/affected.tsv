@@ -25,8 +25,8 @@ Assets/Script/Party/**	stage1_2_rescue,timpani,corridor	2人・相棒の一言
 Assets/Script/Gimmick/**	shosai,corridor,timpani	仕掛け
 Assets/Script/Intaract/**	shosai,corridor,stage1_2_rescue	調べる
 Assets/Script/Item/**	shosai,stage1_2_rescue	アイテム
-Assets/Script/Map/**	mapchip_test,mapchip_beach,timpani	マップの範囲・見た目
-Assets/Script/Presentation/**	presentation_test,presentation_save,presentation_lens,presentation_gesture	演出
+Assets/Script/Map/**	mapchip_test,mapchip_beach,mapchip_tower,timpani	マップの範囲・見た目
+Assets/Script/Presentation/**	presentation_test,presentation_save,presentation_lens,presentation_gesture,mapchip_tower	演出
 Assets/Resources/Presentation/**	presentation_test,presentation_save,presentation_lens	演出のプリセット
 Assets/Script/Camera/**	presentation_lens,op,landing_desert	カメラ・シネマ演出・字幕
 Assets/Script/StageDarkness/**	stage1_2_rescue,presentation_test	暗さ
@@ -39,7 +39,7 @@ Assets/Script/Se/**	-	音（耳で確かめる）
 Assets/Script/UI/**	title_newgame_continue,gameover_retry	UI
 Assets/Fonts/**	-	フォント（再生で変わる。end.ps1 が戻す）
 .claude/skills/scene-recipe/recipes/test_presentation.cs	presentation_test,presentation_lens,presentation_gesture	試し用の演出のシーン
-.claude/skills/scene-recipe/recipes/mapchip_*.cs	mapchip_test,mapchip_beach	試し配置マップ
+.claude/skills/scene-recipe/recipes/mapchip_*.cs	mapchip_test,mapchip_beach,mapchip_tower	試し配置マップ
 .claude/skills/scene-recipe/recipes/shosai_*.cs	shosai,corridor	書斎
 .claude/skills/scene-recipe/recipes/corridor_*.cs	corridor,corridor_direct	T字通路
 .claude/skills/scene-recipe/recipes/landing_*.cs	landing_beach,landing_desert,op	上陸

@@ -179,6 +179,16 @@ public static class PresentationMenu
         go.AddComponent<WeatherArea>();
     }
 
+    [MenuItem("GameObject/演出/場所の空（入ると外の空・見え方が変わる）", false, 33)]
+    private static void CreateSkyArea(MenuCommand command)
+    {
+        GameObject go = Place(command, "場所の空");
+        var box = go.AddComponent<BoxCollider2D>();
+        box.isTrigger = true;
+        box.size = new Vector2(10.0f, 8.0f);
+        go.AddComponent<SkyArea>();
+    }
+
     [MenuItem("GameObject/演出/フラグでなめらかに出す（回想中だけの物など）", false, 34)]
     private static void CreateFlagFade(MenuCommand command)
     {

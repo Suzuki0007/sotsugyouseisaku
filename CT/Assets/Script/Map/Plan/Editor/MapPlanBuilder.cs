@@ -100,7 +100,7 @@ public static class MapPlanBuilder
                 foreach(char ch in p.wallStyle.name) { h = h * 31 + ch; }
                 h = h * 31 + p.wallStyle.faceRows;
             }
-            h = h * 31 + (int)p.edgeRims + (p.useCrumbleTiles ? 1000 : 0);
+            h = h * 31 + (int)p.edgeRims + (p.useCrumbleTiles ? 1000 : 0) + (int)p.placeKind * 7919 + p.dropRows * 104729;
             h = h * 31 + Mathf.RoundToInt((p.feet + p.frontFeet * 3 + p.sideInset * 5 + p.shoreInset * 7 + p.topInset * 11 + p.exitOverlap * 13 + p.pathEdgeInset * 17) * 1000);
             return h;
         }
@@ -165,6 +165,7 @@ public static class MapPlanBuilder
 
         var baseL = new Layer(); var floorL = new Layer(); var pileL = new Layer(); var shadeL = new Layer();
         var faceL = new Layer(); var rimA = new Layer(); var rimB = new Layer();
+        var drops = new List<Vector2Int>();   // 塔の中：下へ続く外壁の一番上のマス
         System.Action<int, int, TileBase> Rim = (x, y, t) =>
         {
             if(t == null) { return; }
@@ -251,7 +252,10 @@ public static class MapPlanBuilder
                         if(p.useCrumbleTiles && end != null) { faceL.Put(x, y - 2, end); }
                         else { Rim(x, y - 1, st.rimDown); }
                     }
-                    if(!IsRoom(g.K(x, y - rows - 1))) { shadeL.Put(x, y - rows - 1, p.shadeLight); }
+                    // 面の下の影は、塗ってある所にだけ（塔の中の宙には落とさない）
+                    int below = g.K(x, y - rows - 1);
+                    if(below >= 0 && !IsRoom(below)) { shadeL.Put(x, y - rows - 1, p.shadeLight); }
+                    if(p.placeKind == MapPlan.PlaceKind.Tower && below < 0) { drops.Add(new Vector2Int(x, y - rows - 1)); }
                 }
             }
         }
@@ -315,8 +319,72 @@ public static class MapPlanBuilder
         faceL.WriteTo(p.faceLayer);
         rimA.WriteTo(p.rimLayerA);
         rimB.WriteTo(p.rimLayerB);
+        p.faceLayer.color = st.tint;
+        p.rimLayerA.color = st.tint;
+        p.rimLayerB.color = st.tint;
+        BuildDrops(p, drops, undo);
 
         return baseL.cells.Count + floorL.cells.Count + pileL.cells.Count + shadeL.cells.Count + faceL.cells.Count + rimA.cells.Count + rimB.cells.Count;
+    }
+
+    //=====================================================================
+    // 塔の中：下へ続く外壁
+    //=====================================================================
+
+    public const string DropRootName = "下へ続く外壁（自動）";
+
+    /// <summary> 下の段ほど薄く（宙の空・黒・白に消える） </summary>
+    private static readonly float[] DropAlpha = { 0.85f, 0.6f, 0.38f, 0.2f, 0.1f, 0.05f, 0.03f, 0.02f, 0.01f, 0.01f };
+
+    /// <summary>
+    /// 塔の中で、手前の壁の面の下（何も塗っていない所）に、外壁が下へ続いて消えていく絵を置く（横に続くマスは 1 本にまとめる）
+    /// </summary>
+    private static void BuildDrops(MapPlan p, List<Vector2Int> tops, bool undo)
+    {
+        Transform old = p.transform.Find(DropRootName);
+        if(old != null)
+        {
+            if(undo) { Undo.DestroyObjectImmediate(old.gameObject); } else { Object.DestroyImmediate(old.gameObject); }
+        }
+        int rows = Mathf.Clamp(p.dropRows, 0, DropAlpha.Length);
+        Sprite face = p.wallStyle != null && p.wallStyle.face is Tile t ? t.sprite : null;
+        if(p.placeKind != MapPlan.PlaceKind.Tower || rows == 0 || tops.Count == 0 || face == null) { return; }
+
+        var root = new GameObject(DropRootName);
+        root.transform.SetParent(p.transform, false);
+        if(undo) { Undo.RegisterCreatedObjectUndo(root, "下へ続く外壁"); }
+
+        Material lit = AssetDatabase.LoadAssetAtPath<Material>("Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Lit-Default.mat");
+        Vector3 cell = p.plan.layoutGrid != null ? p.plan.layoutGrid.cellSize : Vector3.one;
+        Color baseColor = p.dropColor * p.wallStyle.tint;
+
+        // 同じ高さで横に続くマスをまとめる
+        tops.Sort((a, b) => a.y != b.y ? a.y.CompareTo(b.y) : a.x.CompareTo(b.x));
+        int i = 0;
+        while(i < tops.Count)
+        {
+            int j = i;
+            while(j + 1 < tops.Count && tops[j + 1].y == tops[i].y && tops[j + 1].x == tops[j].x + 1) { j++; }
+            int x0 = tops[i].x, x1 = tops[j].x, y = tops[i].y;
+            for(int r = 0; r < rows; r++)
+            {
+                var go = new GameObject($"外壁 y{y - r} x{x0}〜{x1}");
+                go.transform.SetParent(root.transform, false);
+                Vector3 min = p.plan.CellToWorld(new Vector3Int(x0, y - r, 0));
+                go.transform.position = min + new Vector3((x1 - x0 + 1) * cell.x * 0.5f, cell.y * 0.5f, 0.0f);
+                var sr = go.AddComponent<SpriteRenderer>();
+                sr.sprite = face;
+                if(lit != null) { sr.sharedMaterial = lit; }
+                sr.drawMode = SpriteDrawMode.Tiled;
+                sr.tileMode = SpriteTileMode.Continuous;
+                sr.size = new Vector2((x1 - x0 + 1) * cell.x, cell.y);
+                Color c = Color.Lerp(baseColor, baseColor * 0.6f, r / (float)Mathf.Max(1, rows - 1));
+                c.a = DropAlpha[r];
+                sr.color = c;
+                sr.sortingOrder = -40;
+            }
+            i = j + 1;
+        }
     }
 
     //=====================================================================

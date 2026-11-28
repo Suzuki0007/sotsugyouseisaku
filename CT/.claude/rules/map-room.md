@@ -77,6 +77,10 @@ paths:
 - 塗ったときの自動は全体を作り直す（数千マスまでは一瞬）。Undo・Redo のあとも作り直す。再生中は動かない。
 - `MapPlanMenu.Create(name, pos, undo, makeWalkArea)`：レシピで部屋の型の歩ける範囲を使うときは `makeWalkArea=false` にして `walkArea` を入れる（空の WalkArea を残さない）。
 
+- **つながるタイル** `ConnectTile`（11-29 段階 3、`Map/Plan/`）：上下左右の隣（自分か「つながる相手」）で絵を選ぶ。曲がりは「上と右」1 枚を反転で 4 向き（`Matrix4x4.Scale(±1, ±1)`）、縦は横を **-90 度**回す（口の位置が Haikan.3 の上の口〔x24〜38〕と合う向き。+90 だと 2px ずれる）。T 字は多い向きのまっすぐ。端は右の端・左の端（空なら右の端を反転）。`RefreshTile` で上下左右も置き直すので、**隣に置く物（バルブ）もつながるタイルにする**（普通の Tile だと置いても隣の管が置き直されない）。アセットはレシピ `mapchip_connect_tiles`（配管（つながる）・バルブ左右・手すり（つながる）、パレット -8 段）。
+- **塔の中**（11-29 段階 4）：`MapPlan.placeKind = Tower`。手前の壁の面の下が何も塗っていないマスなら、`BuildDrops` が「下へ続く外壁（自動）」（ルートの子。横に続くマスを 1 本の Tiled の SpriteRenderer、`dropRows` 段・下ほど暗く薄く `DropAlpha`、並び順 -40、Lit）。面の下の影は塗ってあるマスにだけ（宙に落とさない＝外の浜辺でも結果は同じ）。`WallStyle.tint` を壁の面・縁の層の Tilemap の色に（石は白＝変わらない）。壁の素材 `壁の素材_塔の中`（面 3 段・(0.78,0.77,0.86)）。小さい部屋のカメラは `FocusCamera` が前から範囲の真ん中に止める（コードは変えていない）。見本 `mapchip_tower`（Test_Mapchip の北 x30〜64・y31〜48。**MapBounds を 66×50 に広げる**＝mapchip_test を流し直したら mapchip_tower も）。
+- 波打ち際は設計図（MapPlan）が付けるので、つながるタイルにはしていない。床・砂の柄違いを混ぜるのは、柄違いの絵が届いてから。
+
 ## 注意
 - `FocusCamera`・`PlayerMapLimit`・`MapBounds`・`PlayerSceneContext` は成田さんのコード。範囲を聞く先を変える数行だけにして、コミットメッセージで説明する。
 - WalkArea は Awake で子の形を読む。再生中に子を足しても読まない（表示・非表示の切り替えは効く）。テストで歩けない形を足すときは、親を非表示で作って子を足してから WalkArea を付けて表示する。

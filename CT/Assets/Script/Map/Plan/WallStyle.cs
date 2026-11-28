@@ -26,6 +26,10 @@ public class WallStyle : ScriptableObject
     [Tooltip("奥の壁・手前の壁の面を何段重ねるか（外の遺跡は 2、本棚を置く塔の中は 3）")]
     public int faceRows = 2;
 
+    [Label("色")]
+    [Tooltip("壁の面・縁の層にかける色（白でそのまま。塔の中は少し暗く冷たく）")]
+    public Color tint = Color.white;
+
     [Label("縁（縁が下）")]
     [Tooltip("壁の上を上から見た縁。マスの下に縁がある向き（Kabe.2）")]
     public TileBase rimDown;

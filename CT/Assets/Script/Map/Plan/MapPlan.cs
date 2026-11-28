@@ -25,6 +25,13 @@ public class MapPlan : MonoBehaviour
     // 型
     //=====================================================================
 
+    /// <summary> 場所の種類（番号で保存されるので末尾に足す） </summary>
+    public enum PlaceKind
+    {
+        [InspectorName("外（地面の上に建物）")] Outside = 0,
+        [InspectorName("塔の中（輪切りの床が宙に浮く）")] Tower = 1,
+    }
+
     /// <summary> 崖の縁を付ける向き </summary>
     [System.Flags]
     public enum EdgeSides
@@ -86,6 +93,18 @@ public class MapPlan : MonoBehaviour
     [Label("影（濃い）")]  public TileBase shadeDark;
 
     [Header("作り方")]
+
+    [Label("場所の種類")]
+    [Tooltip("外＝地面の上に建物（浜辺・遺跡）。塔の中＝輪切りにした床が宙に浮く（壁の外は何も塗らない＝空・黒・白が見える。手前の壁の下に外壁が下へ続いて消える）")]
+    public PlaceKind placeKind = PlaceKind.Outside;
+
+    [Label("下へ続く外壁の段数（塔の中）", 0, 10)]
+    [Tooltip("塔の中で、手前の壁の面の下に続く外壁の段数（だんだん暗く・薄くなって消える）")]
+    public int dropRows = 4;
+
+    [Label("下へ続く外壁の色（塔の中）")]
+    [Tooltip("下へ続く外壁の色（壁の素材の色にさらにかける。下の段ほど薄くなる）")]
+    public Color dropColor = new Color(0.55f, 0.55f, 0.62f, 1.0f);
 
     [Label("崖の縁を付ける向き")]
     [Tooltip("外の地面・道が、何も塗っていない所と接する辺に縁を付ける向き（マップの外が崖・段差のとき）。マップの端がそのまま続くなら付けない")]
