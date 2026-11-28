@@ -1,0 +1,528 @@
+/*********************************************************************/
+// * \file   MapPlanBuilder.cs
+// * \brief  設計図（意味のマス）→ 見た目のタイル・隅の影・壁の影・歩ける範囲 を作る（エディタ）
+// *
+// * \author uh
+/*********************************************************************/
+
+using System.Collections.Generic;
+using System.Text;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Tilemaps;
+
+/// <summary>
+/// 設計図から見た目と歩ける範囲を作る（エディタ）
+/// </summary>
+///
+/// ・BuildTiles：見た目のタイル（海と砂・床・積もる物・影・壁の面・縁）。塗るたびに自動で呼ばれる（MapPlanLive）
+/// ・BuildAll：BuildTiles ＋ 隅の影（AutoShade）＋ 壁の影（Shadow Caster 2D）＋ 歩ける範囲（四角の組み合わせ）
+/// ・壁の決まりは Docs/マップチップの置き方.md の「壁の形の決まり」と同じ（奥＝面 N 段＋縁、左右＝縁、手前＝縁＋面 N 段＋影）
+public static class MapPlanBuilder
+{
+    public const string WalkChildName = "設計図から作った範囲";
+
+    //=====================================================================
+    // 設計図を読む
+    //=====================================================================
+
+    private class PlanGrid
+    {
+        public int x0, y0, w, h;
+        public int[] kinds;
+        public bool[] pile;
+
+        public int K(int x, int y)
+        {
+            x -= x0; y -= y0;
+            if(x < 0 || y < 0 || x >= w || y >= h) { return -1; }
+            return kinds[x + y * w];
+        }
+
+        public bool Pile(int x, int y)
+        {
+            x -= x0; y -= y0;
+            if(x < 0 || y < 0 || x >= w || y >= h) { return false; }
+            return pile[x + y * w];
+        }
+    }
+
+    private const int Sea = (int)PlanKind.Sea, Ground = (int)PlanKind.Ground, PathK = (int)PlanKind.Path, RoomK = (int)PlanKind.Room,
+                      Door = (int)PlanKind.Door, Crumble = (int)PlanKind.Crumble, Fragment = (int)PlanKind.Fragment, Exit = (int)PlanKind.Exit;
+
+    private static bool IsRoom(int k)  { return k == RoomK || k == Door || k == Crumble; }
+    private static bool IsOpen(int k)  { return k == Door || k == Crumble; }
+    private static bool IsLand(int k)  { return k >= 0 && k != Sea; }
+    private static bool IsFloor(int k) { return k == PathK || IsRoom(k) || k == Exit; }
+
+    private static PlanGrid Read(MapPlan p)
+    {
+        var bounds = new List<BoundsInt>();
+        if(p.plan != null) { p.plan.CompressBounds(); bounds.Add(p.plan.cellBounds); }
+        if(p.pilePlan != null) { p.pilePlan.CompressBounds(); bounds.Add(p.pilePlan.cellBounds); }
+        int xMin = int.MaxValue, yMin = int.MaxValue, xMax = int.MinValue, yMax = int.MinValue;
+        foreach(BoundsInt b in bounds)
+        {
+            if(b.size.x <= 0 || b.size.y <= 0) { continue; }
+            xMin = Mathf.Min(xMin, b.xMin); yMin = Mathf.Min(yMin, b.yMin);
+            xMax = Mathf.Max(xMax, b.xMax); yMax = Mathf.Max(yMax, b.yMax);
+        }
+        var g = new PlanGrid();
+        if(xMin == int.MaxValue) { g.w = 0; g.h = 0; g.kinds = new int[0]; g.pile = new bool[0]; return g; }
+        g.x0 = xMin; g.y0 = yMin; g.w = xMax - xMin; g.h = yMax - yMin;
+        g.kinds = new int[g.w * g.h];
+        g.pile = new bool[g.w * g.h];
+        for(int i = 0; i < g.kinds.Length; i++) { g.kinds[i] = -1; }
+        for(int y = 0; y < g.h; y++)
+        {
+            for(int x = 0; x < g.w; x++)
+            {
+                var c = new Vector3Int(g.x0 + x, g.y0 + y, 0);
+                if(p.plan != null && p.plan.GetTile(c) is PlanTile t && t.Kind != PlanKind.Pile) { g.kinds[x + y * g.w] = (int)t.Kind; }
+                if(p.pilePlan != null && p.pilePlan.GetTile(c) is PlanTile pt && pt.Kind == PlanKind.Pile) { g.pile[x + y * g.w] = true; }
+            }
+        }
+        return g;
+    }
+
+    /// <summary> 設計図と作り方の設定の要約（変わったかを見る） </summary>
+    public static int Signature(MapPlan p)
+    {
+        PlanGrid g = Read(p);
+        unchecked
+        {
+            int h = 17;
+            h = h * 31 + g.x0; h = h * 31 + g.y0; h = h * 31 + g.w; h = h * 31 + g.h;
+            for(int i = 0; i < g.kinds.Length; i++) { h = h * 31 + g.kinds[i] + (g.pile[i] ? 100 : 0); }
+            if(p.wallStyle != null)
+            {
+                // 名前の文字から（GetHashCode は起動ごとに変わることがあるので使わない）
+                foreach(char ch in p.wallStyle.name) { h = h * 31 + ch; }
+                h = h * 31 + p.wallStyle.faceRows;
+            }
+            h = h * 31 + (int)p.edgeRims + (p.useCrumbleTiles ? 1000 : 0);
+            h = h * 31 + Mathf.RoundToInt((p.feet + p.frontFeet * 3 + p.sideInset * 5 + p.shoreInset * 7 + p.topInset * 11 + p.exitOverlap * 13 + p.pathEdgeInset * 17) * 1000);
+            return h;
+        }
+    }
+
+    /// <summary> つなぎのマスの、(dx, dy) の向きの何もない辺が「ほかの範囲へ開いている」か（反対側が、つなぎ以外の陸＝道がそちらへ続いている） </summary>
+    private static bool ExitOpen(PlanGrid g, int k, int x, int y, int dx, int dy)
+    {
+        int back = g.K(x - dx, y - dy);
+        return k == Exit && g.K(x + dx, y + dy) < 0 && IsLand(back) && back != Exit;
+    }
+
+    /// <summary> 場所で決まる乱数（0〜1。何度作っても同じ） </summary>
+    private static float Hash(int x, int y)
+    {
+        double v = System.Math.Sin(x * 12.9898 + y * 78.233) * 43758.5453;
+        return (float)(v - System.Math.Floor(v));
+    }
+
+    //=====================================================================
+    // 見た目のタイル
+    //=====================================================================
+
+    private class Layer
+    {
+        public readonly Dictionary<Vector3Int, TileBase> cells = new Dictionary<Vector3Int, TileBase>();
+        public void Put(int x, int y, TileBase t) { if(t != null) { cells[new Vector3Int(x, y, 0)] = t; } }
+        public bool Has(int x, int y) { return cells.ContainsKey(new Vector3Int(x, y, 0)); }
+
+        public void WriteTo(Tilemap tm)
+        {
+            if(tm == null) { return; }
+            tm.ClearAllTiles();
+            var pos = new Vector3Int[cells.Count];
+            var tiles = new TileBase[cells.Count];
+            int i = 0;
+            foreach(var kv in cells) { pos[i] = kv.Key; tiles[i] = kv.Value; i++; }
+            tm.SetTiles(pos, tiles);
+            tm.CompressBounds();
+        }
+    }
+
+    /// <summary> 足りない設定（空なら作れる） </summary>
+    public static string Missing(MapPlan p)
+    {
+        var sb = new StringBuilder();
+        if(p.plan == null) { sb.Append("設計図の層、"); }
+        if(p.baseLayer == null || p.floorLayer == null || p.shadeLayer == null || p.faceLayer == null || p.rimLayerA == null || p.rimLayerB == null) { sb.Append("作る層（海と砂・床・影・壁の面・縁 A・B）、"); }
+        if(p.wallStyle == null) { sb.Append("壁の素材、"); }
+        return sb.Length == 0 ? "" : sb.ToString().TrimEnd('、') + " が空です";
+    }
+
+    /// <summary>
+    /// 見た目のタイルを作り直す（自動の層は全部消してから置く）。置いたマスの数を返す
+    /// </summary>
+    public static int BuildTiles(MapPlan p, bool undo)
+    {
+        if(Missing(p) != "") { return 0; }
+        PlanGrid g = Read(p);
+        WallStyle st = p.wallStyle;
+        int rows = Mathf.Max(1, st.faceRows);
+
+        var baseL = new Layer(); var floorL = new Layer(); var pileL = new Layer(); var shadeL = new Layer();
+        var faceL = new Layer(); var rimA = new Layer(); var rimB = new Layer();
+        System.Action<int, int, TileBase> Rim = (x, y, t) =>
+        {
+            if(t == null) { return; }
+            if(!rimA.Has(x, y)) { rimA.Put(x, y, t); }
+            else if(!rimB.Has(x, y)) { rimB.Put(x, y, t); }
+        };
+
+        for(int y = g.y0; y < g.y0 + g.h; y++)
+        {
+            for(int x = g.x0; x < g.x0 + g.w; x++)
+            {
+                int k = g.K(x, y);
+                if(k < 0) { continue; }
+
+                // ---- 海と砂（波打ち際は海のある側：下 → 左 → 右 → 上） ----
+                if(k == Sea)
+                {
+                    baseL.Put(x, y, p.seaTile);
+                    if(p.shadeDeepSea)
+                    {
+                        int d = 1;
+                        while(d < 64 && g.K(x, y + d) == Sea) { d++; }
+                        if(g.K(x, y + d) < 0) { d = 99; }
+                        if(d >= 4) { shadeL.Put(x, y, p.shadeDark); }
+                        else if(d == 3) { shadeL.Put(x, y, p.shadeLight); }
+                    }
+                    continue;
+                }
+                if(g.K(x, y - 1) == Sea)      { baseL.Put(x, y, p.shoreDown); }
+                else if(g.K(x - 1, y) == Sea) { baseL.Put(x, y, p.shoreLeft); }
+                else if(g.K(x + 1, y) == Sea) { baseL.Put(x, y, p.shoreRight); }
+                else if(g.K(x, y + 1) == Sea) { baseL.Put(x, y, p.shoreUp); }
+                else                          { baseL.Put(x, y, p.groundTile); }
+
+                if(IsFloor(k)) { floorL.Put(x, y, p.floorTile); }
+            }
+        }
+
+        // ---- 部屋の壁（左右の縁を先に置く＝角は縁 A に左右、縁 B に下） ----
+        for(int y = g.y0; y < g.y0 + g.h; y++)
+        {
+            for(int x = g.x0; x < g.x0 + g.w; x++)
+            {
+                int k = g.K(x, y);
+                if(!IsRoom(k) || IsOpen(k)) { continue; }
+                if(!IsRoom(g.K(x - 1, y))) { Rim(x, y, st.rimLeft); }
+                if(!IsRoom(g.K(x + 1, y))) { Rim(x, y, st.rimRight); }
+            }
+        }
+        for(int y = g.y0; y < g.y0 + g.h; y++)
+        {
+            for(int x = g.x0; x < g.x0 + g.w; x++)
+            {
+                int k = g.K(x, y);
+                if(!IsRoom(k) || IsOpen(k)) { continue; }
+                bool left = !IsRoom(g.K(x - 1, y)), right = !IsRoom(g.K(x + 1, y));
+
+                // 奥の壁：面 N 段＋その上に縁。面の段の左右の端にも縁
+                if(!IsRoom(g.K(x, y + 1)))
+                {
+                    for(int i = 1; i <= rows; i++)
+                    {
+                        if(IsRoom(g.K(x, y + i))) { break; }
+                        faceL.Put(x, y + i, st.face);
+                        if(left)  { Rim(x, y + i, st.rimLeft); }
+                        if(right) { Rim(x, y + i, st.rimRight); }
+                    }
+                    if(!IsRoom(g.K(x, y + rows + 1))) { Rim(x, y + rows + 1, st.rimDown); }
+                }
+
+                // 手前の壁：縁＋その下に面 N 段＋面の下に薄い影。崩れの隣は 1 段低い
+                if(!IsRoom(g.K(x, y - 1)))
+                {
+                    bool lowered = rows >= 2 && (g.K(x - 1, y) == Crumble || g.K(x + 1, y) == Crumble);
+                    if(!lowered)
+                    {
+                        Rim(x, y, st.rimDown);
+                        for(int i = 1; i <= rows; i++) { if(!IsRoom(g.K(x, y - i))) { faceL.Put(x, y - i, st.face); } }
+                    }
+                    else
+                    {
+                        for(int i = 2; i <= rows; i++) { if(!IsRoom(g.K(x, y - i))) { faceL.Put(x, y - i, st.face); } }
+                        TileBase end = g.K(x + 1, y) == Crumble ? st.crumbleRight : st.crumbleLeft;
+                        if(p.useCrumbleTiles && end != null) { faceL.Put(x, y - 2, end); }
+                        else { Rim(x, y - 1, st.rimDown); }
+                    }
+                    if(!IsRoom(g.K(x, y - rows - 1))) { shadeL.Put(x, y - rows - 1, p.shadeLight); }
+                }
+            }
+        }
+
+        // ---- 壁のかけら（面＋上に縁＋下に影）・崖の縁 ----
+        for(int y = g.y0; y < g.y0 + g.h; y++)
+        {
+            for(int x = g.x0; x < g.x0 + g.w; x++)
+            {
+                int k = g.K(x, y);
+                if(k == Fragment)
+                {
+                    faceL.Put(x, y, st.face);
+                    if(g.K(x, y + 1) != Fragment && !IsRoom(g.K(x, y + 1))) { Rim(x, y + 1, st.rimDown); }
+                    if(g.K(x, y - 1) != Fragment) { shadeL.Put(x, y - 1, p.shadeLight); }
+                }
+                // 崖の縁（外の地面・海が何もない所と接する辺。向きは設定で）
+                if(k == Ground || k == Sea)
+                {
+                    if((p.edgeRims & MapPlan.EdgeSides.Left) != 0 && g.K(x - 1, y) < 0)  { Rim(x, y, st.rimLeft); }
+                    if((p.edgeRims & MapPlan.EdgeSides.Right) != 0 && g.K(x + 1, y) < 0) { Rim(x, y, st.rimRight); }
+                    if((p.edgeRims & MapPlan.EdgeSides.Up) != 0 && g.K(x, y + 1) < 0)    { Rim(x, y, st.rimUp); }
+                    if((p.edgeRims & MapPlan.EdgeSides.Down) != 0 && g.K(x, y - 1) < 0)  { Rim(x, y, st.rimDown); }
+                }
+                // 道が何もない所と接する辺：外側のマスに縁（宙に渡した道。道の幅は狭くしない）。
+                // つなぎは、ほかの範囲へ開いている辺（反対側が陸）には付けない
+                if(k == PathK || k == Exit)
+                {
+                    if(g.K(x - 1, y) < 0 && !ExitOpen(g, k, x, y, -1, 0)) { Rim(x - 1, y, st.rimRight); }
+                    if(g.K(x + 1, y) < 0 && !ExitOpen(g, k, x, y, 1, 0))  { Rim(x + 1, y, st.rimLeft); }
+                    if(g.K(x, y + 1) < 0 && !ExitOpen(g, k, x, y, 0, 1))  { Rim(x, y + 1, st.rimDown); }
+                    if(g.K(x, y - 1) < 0 && !ExitOpen(g, k, x, y, 0, -1)) { Rim(x, y - 1, st.rimUp); }
+                }
+            }
+        }
+
+        // ---- 積もる物（床の上だけ。ふちはところどころ欠けさせる） ----
+        for(int y = g.y0; y < g.y0 + g.h; y++)
+        {
+            for(int x = g.x0; x < g.x0 + g.w; x++)
+            {
+                if(!g.Pile(x, y) || !floorL.Has(x, y)) { continue; }
+                bool edge = !g.Pile(x - 1, y) || !g.Pile(x + 1, y) || !g.Pile(x, y - 1) || !g.Pile(x, y + 1);
+                if(p.erodePileEdge && edge && Hash(x, y) < 0.35f) { continue; }
+                pileL.Put(x, y, p.pileTile);
+            }
+        }
+
+        var targets = new Object[] { p.baseLayer, p.floorLayer, p.pileLayer, p.shadeLayer, p.faceLayer, p.rimLayerA, p.rimLayerB };
+        if(undo)
+        {
+            var list = new List<Object>();
+            foreach(Object o in targets) { if(o != null) { list.Add(o); } }
+            Undo.RegisterCompleteObjectUndo(list.ToArray(), "設計図から作り直す");
+        }
+        baseL.WriteTo(p.baseLayer);
+        floorL.WriteTo(p.floorLayer);
+        pileL.WriteTo(p.pileLayer);
+        if(p.pileLayer != null) { p.pileLayer.color = p.pileColor; }
+        shadeL.WriteTo(p.shadeLayer);
+        faceL.WriteTo(p.faceLayer);
+        rimA.WriteTo(p.rimLayerA);
+        rimB.WriteTo(p.rimLayerB);
+
+        return baseL.cells.Count + floorL.cells.Count + pileL.cells.Count + shadeL.cells.Count + faceL.cells.Count + rimA.cells.Count + rimB.cells.Count;
+    }
+
+    //=====================================================================
+    // まとめて作り直す
+    //=====================================================================
+
+    /// <summary>
+    /// 見た目のタイル・隅の影・壁の影・歩ける範囲を作り直し、結果の説明を返す
+    /// </summary>
+    public static string BuildAll(MapPlan p, bool undo)
+    {
+        string missing = Missing(p);
+        if(missing != "") { return missing; }
+
+        var sb = new StringBuilder();
+        sb.Append("タイル ").Append(BuildTiles(p, undo)).Append(" マス");
+
+        if(p.autoShade != null)
+        {
+            p.autoShade.floors = new[] { p.floorLayer };
+            p.autoShade.walls = new[] { p.faceLayer, p.rimLayerA, p.rimLayerB };
+            if(p.autoShade.lightShade == null) { p.autoShade.lightShade = p.shadeLight; }
+            if(p.autoShade.darkShade == null)  { p.autoShade.darkShade = p.shadeDark; }
+            EditorUtility.SetDirty(p.autoShade);
+            sb.Append("・隅の影 ").Append(AutoShadeEditor.Rebuild(p.autoShade, undo)).Append(" マス");
+        }
+
+        sb.Append("・壁の影 ").Append(MapLookMenu.BuildShadowCasters(p.faceLayer, undo)).Append(" 個");
+        sb.Append("・").Append(BuildWalk(p, undo));
+
+        p.builtSignature = Signature(p);
+        EditorUtility.SetDirty(p);
+        return sb.ToString();
+    }
+
+    //=====================================================================
+    // 歩ける範囲（四角の組み合わせ：歩ける四角＋歩けない四角）
+    //=====================================================================
+
+    /// <summary>
+    /// 歩ける範囲の子「設計図から作った範囲」を作り直す
+    /// </summary>
+    public static string BuildWalk(MapPlan p, bool undo)
+    {
+        if(p.walkArea == null) { return "歩ける範囲：「歩ける範囲」が空なので作っていない"; }
+        PlanGrid g = Read(p);
+        int rows = p.wallStyle != null ? Mathf.Max(1, p.wallStyle.faceRows) : 2;
+        float si = p.sideInset, feet = p.feet + 0.05f;
+
+        // ---- 歩ける四角：陸のマス（海以外）を、横の連なり → 縦に同じ幅の連なり でまとめる ----
+        var walk = new List<Rect>();
+        var open = new Dictionary<Vector2Int, int>();   // (左, 右) → 始まりの y
+        for(int y = g.y0; y <= g.y0 + g.h; y++)
+        {
+            var runs = new HashSet<Vector2Int>();
+            if(y < g.y0 + g.h)
+            {
+                int run = int.MinValue;
+                for(int x = g.x0; x <= g.x0 + g.w; x++)
+                {
+                    bool land = x < g.x0 + g.w && IsLand(g.K(x, y));
+                    if(land && run == int.MinValue) { run = x; }
+                    if(!land && run != int.MinValue) { runs.Add(new Vector2Int(run, x)); run = int.MinValue; }
+                }
+            }
+            var ended = new List<Vector2Int>();
+            foreach(var kv in open) { if(!runs.Contains(kv.Key)) { ended.Add(kv.Key); } }
+            foreach(Vector2Int r in ended) { walk.Add(Rect.MinMaxRect(r.x, open[r], r.y, y)); open.Remove(r); }
+            foreach(Vector2Int r in runs) { if(!open.ContainsKey(r)) { open[r] = y; } }
+        }
+
+        // ---- 歩けない四角 ----
+        var block = new List<Rect>();
+        System.Action<float, float, float, float> Block = (x0, y0, x1, y1) => { if(x1 > x0 && y1 > y0) { block.Add(Rect.MinMaxRect(x0, y0, x1, y1)); } };
+        for(int y = g.y0; y < g.y0 + g.h; y++)
+        {
+            for(int x = g.x0; x < g.x0 + g.w; x++)
+            {
+                int k = g.K(x, y);
+                if(!IsLand(k)) { continue; }
+
+                // つなぎ：開いている辺は何もない側へ少し伸ばす（隣の範囲と重ねる）。閉じた辺は道と同じ
+                if(k == Exit)
+                {
+                    float ov = p.exitOverlap, e = p.pathEdgeInset;
+                    if(ExitOpen(g, k, x, y, -1, 0)) { walk.Add(Rect.MinMaxRect(x - ov, y, x, y + 1)); }     else if(g.K(x - 1, y) < 0) { Block(x, y, x + e, y + 1); }
+                    if(ExitOpen(g, k, x, y, 1, 0))  { walk.Add(Rect.MinMaxRect(x + 1, y, x + 1 + ov, y + 1)); } else if(g.K(x + 1, y) < 0) { Block(x + 1 - e, y, x + 1, y + 1); }
+                    if(ExitOpen(g, k, x, y, 0, -1)) { walk.Add(Rect.MinMaxRect(x, y - ov, x + 1, y)); }     else if(g.K(x, y - 1) < 0) { Block(x, y, x + 1, y + e); }
+                    if(ExitOpen(g, k, x, y, 0, 1))  { walk.Add(Rect.MinMaxRect(x, y + 1, x + 1, y + 1 + ov)); } else if(g.K(x, y + 1) < 0) { Block(x, y + 1 - e, x + 1, y + 1); }
+                    continue;
+                }
+
+                // 波打ち際・横の海（横の海の帯は、上の段の隣が波打ち際なら、その波打ち際の帯の高さまで伸ばす＝角のすき間をふさぐ）
+                if(g.K(x, y - 1) == Sea) { Block(x, y, x + 1, y + p.shoreInset); }
+                if(g.K(x - 1, y) == Sea) { Block(x, y, x + si, y + 1 + (IsLand(g.K(x - 1, y + 1)) ? p.shoreInset + 0.05f : 0.0f)); }
+                if(g.K(x + 1, y) == Sea) { Block(x + 1 - si, y, x + 1, y + 1 + (IsLand(g.K(x + 1, y + 1)) ? p.shoreInset + 0.05f : 0.0f)); }
+                if(g.K(x, y + 1) == Sea) { Block(x, y + 1 - p.topInset, x + 1, y + 1); }
+
+                // マップの端（何もない側）
+                if(k == Ground)
+                {
+                    if(g.K(x - 1, y) < 0 && (p.edgeRims & MapPlan.EdgeSides.Left) != 0)  { Block(x, y, x + si, y + 1); }
+                    if(g.K(x + 1, y) < 0 && (p.edgeRims & MapPlan.EdgeSides.Right) != 0) { Block(x + 1 - si, y, x + 1, y + 1); }
+                    if(g.K(x, y - 1) < 0 && (p.edgeRims & MapPlan.EdgeSides.Down) != 0)  { Block(x, y, x + 1, y + feet); }
+                }
+                if(k == PathK)
+                {
+                    // 道の縁は外側のマスにあるので、ふちから少しだけ
+                    float e = p.pathEdgeInset;
+                    if(g.K(x - 1, y) < 0) { Block(x, y, x + e, y + 1); }
+                    if(g.K(x + 1, y) < 0) { Block(x + 1 - e, y, x + 1, y + 1); }
+                    if(g.K(x, y - 1) < 0) { Block(x, y, x + 1, y + e); }
+                    if(g.K(x, y + 1) < 0) { Block(x, y + 1 - e, x + 1, y + 1); }
+                }
+                else if(g.K(x, y + 1) < 0 && k != Fragment) { Block(x, y + 1 - p.topInset, x + 1, y + 1); }
+
+                // 部屋の壁
+                if(IsRoom(k) && !IsOpen(k))
+                {
+                    if(!IsRoom(g.K(x - 1, y))) { Block(x, y, x + si, y + 1); }
+                    if(!IsRoom(g.K(x + 1, y))) { Block(x + 1 - si, y, x + 1, y + 1); }
+                    if(!IsRoom(g.K(x, y + 1))) { Block(x, y + 1, x + 1, y + rows + 1 + feet); }          // 奥：面〜縁の下の端から足の分
+                    if(!IsRoom(g.K(x, y - 1))) { Block(x, y - rows + p.frontFeet, x + 1, y + feet); }    // 手前：面の前〜縁の内側の足の分
+                }
+
+                // 壁のかけら：面〜縁の下の端から足の分
+                if(k == Fragment) { Block(x, y - 0.1f, x + 1, y + 1 + feet); }
+            }
+        }
+        walk = Merge(walk);
+        block = Merge(block);
+
+        // ---- 子を作り直す ----
+        Transform old = p.walkArea.transform.Find(WalkChildName);
+        if(old != null)
+        {
+            if(undo) { Undo.DestroyObjectImmediate(old.gameObject); } else { Object.DestroyImmediate(old.gameObject); }
+        }
+        var root = new GameObject(WalkChildName);
+        root.transform.SetParent(p.walkArea.transform, false);
+        root.transform.position = Vector3.zero;
+        if(undo) { Undo.RegisterCreatedObjectUndo(root, "設計図から歩ける範囲を作る"); }
+
+        Transform walkRoot = NewChild(root.transform, "歩ける");
+        Transform blockRoot = NewChild(root.transform, "歩けない（壁・海・縁）");
+        Vector3 origin = p.plan.CellToWorld(Vector3Int.zero);
+        Vector3 cell = p.plan.layoutGrid != null ? p.plan.layoutGrid.cellSize : Vector3.one;
+        foreach(Rect r in walk)  { AddBox(walkRoot, r, origin, cell, false); }
+        foreach(Rect r in block) { AddBox(blockRoot, r, origin, cell, true); }
+        return $"歩ける範囲（歩ける四角 {walk.Count}・歩けない四角 {block.Count}）";
+    }
+
+    private static Transform NewChild(Transform parent, string name)
+    {
+        var go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+        return go.transform;
+    }
+
+    private static void AddBox(Transform parent, Rect r, Vector3 origin, Vector3 cell, bool exclude)
+    {
+        var go = new GameObject($"{(exclude ? "歩けない" : "歩ける")} x{r.xMin:0.##}〜{r.xMax:0.##} y{r.yMin:0.##}〜{r.yMax:0.##}");
+        go.transform.SetParent(parent, false);
+        go.transform.position = origin + new Vector3(r.center.x * cell.x, r.center.y * cell.y, 0.0f);
+        var box = go.AddComponent<BoxCollider2D>();
+        box.isTrigger = true;
+        box.size = new Vector2(r.width * cell.x, r.height * cell.y);
+        if(exclude) { go.AddComponent<WalkAreaExclude>(); }
+    }
+
+    /// <summary> 同じ高さで横に接する四角 → 同じ幅で縦に接する四角 をまとめる（同じ四角は 1 つに） </summary>
+    private static List<Rect> Merge(List<Rect> rects)
+    {
+        const float E = 0.0001f;
+        var list = new List<Rect>();
+        foreach(Rect r in rects)
+        {
+            bool dup = false;
+            foreach(Rect q in list) { if(Mathf.Abs(q.xMin - r.xMin) < E && Mathf.Abs(q.xMax - r.xMax) < E && Mathf.Abs(q.yMin - r.yMin) < E && Mathf.Abs(q.yMax - r.yMax) < E) { dup = true; break; } }
+            if(!dup) { list.Add(r); }
+        }
+        for(int pass = 0; pass < 2; pass++)
+        {
+            bool horizontal = pass == 0;
+            list.Sort((a, b) => horizontal
+                ? (a.yMin != b.yMin ? a.yMin.CompareTo(b.yMin) : a.yMax != b.yMax ? a.yMax.CompareTo(b.yMax) : a.xMin.CompareTo(b.xMin))
+                : (a.xMin != b.xMin ? a.xMin.CompareTo(b.xMin) : a.xMax != b.xMax ? a.xMax.CompareTo(b.xMax) : a.yMin.CompareTo(b.yMin)));
+            var merged = new List<Rect>();
+            foreach(Rect r in list)
+            {
+                if(merged.Count > 0)
+                {
+                    Rect last = merged[merged.Count - 1];
+                    bool join = horizontal
+                        ? Mathf.Abs(last.yMin - r.yMin) < E && Mathf.Abs(last.yMax - r.yMax) < E && r.xMin <= last.xMax + E
+                        : Mathf.Abs(last.xMin - r.xMin) < E && Mathf.Abs(last.xMax - r.xMax) < E && r.yMin <= last.yMax + E;
+                    if(join)
+                    {
+                        merged[merged.Count - 1] = Rect.MinMaxRect(last.xMin, last.yMin, Mathf.Max(last.xMax, r.xMax), Mathf.Max(last.yMax, r.yMax));
+                        continue;
+                    }
+                }
+                merged.Add(r);
+            }
+            list = merged;
+        }
+        return list;
+    }
+}
