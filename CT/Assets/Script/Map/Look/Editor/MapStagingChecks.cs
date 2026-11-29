@@ -73,6 +73,32 @@ public static class MapStagingChecks
                 bool returns = new SerializedObject(a).FindProperty("returnAfter").boolValue;
                 if(lastOutside && !returns && !LaterReturn(a)) { add(SceneChecker.Level.Warning, a, "部品「カメラワーク」が範囲の外を映したまま戻りません（後ろに「戻す」カメラワークを置くか、「最後に戻す」をオン）"); }
             }
+            // 見晴らし（11-29）：見せるイベント・手前の通路の幅・1 つの部屋に 1 つまで
+            var vistaRooms = new Dictionary<Room, Vista>();
+            foreach(Vista v in root.GetComponentsInChildren<Vista>(true))
+            {
+                Id(ids, "Vista", v, scene, add);
+                if(v.Sequence == null) { add(SceneChecker.Level.Warning, v, "見晴らし「" + v.name + "」の「見せるイベント」が空です（入っても何も起きません）"); }
+                Collider2D own = v.GetComponent<Collider2D>();
+                if(own != null && !own.isTrigger) { add(SceneChecker.Level.Error, v, "見晴らし「" + v.name + "」の当たり判定が Is Trigger ではありません（キャラが入れません）"); }
+                if(v.Corridor == null) { add(SceneChecker.Level.Info, v, "見晴らし「" + v.name + "」の「手前の通路」が空です（息をのむ場所の前は、狭く暗い通路にするのがよい）"); }
+                else
+                {
+                    Bounds b = v.Corridor.bounds;
+                    float w = Mathf.Min(b.size.x, b.size.y);
+                    if(w > Vista.NarrowWidth + 0.01f) { add(SceneChecker.Level.Warning, v, "見晴らし「" + v.name + "」の手前の通路の幅が " + w.ToString("0.0") + " マスです（" + Vista.NarrowWidth + " マス以下にすると、開けた所が広く感じられます）"); }
+                }
+                Room room = v.GetComponentInParent<Room>(true);
+                if(room != null)
+                {
+                    if(vistaRooms.TryGetValue(room, out Vista first)) { add(SceneChecker.Level.Warning, v, "部屋「" + room.name + "」に見晴らしが 2 つ以上あります（「" + first.name + "」と。くどくなるので 1 つの階に 1 つまで）"); }
+                    else { vistaRooms[room] = v; }
+                }
+            }
+            foreach(FarScenery f in root.GetComponentsInChildren<FarScenery>(true))
+            {
+                if(f.GetComponentInChildren<SpriteRenderer>(true) == null) { add(SceneChecker.Level.Warning, f, "遠くの景色「" + f.name + "」に絵（SpriteRenderer）がありません"); }
+            }
         }
     }
 

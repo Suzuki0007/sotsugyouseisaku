@@ -91,15 +91,49 @@ public class BgmManager : MonoBehaviour
     /// </summary>
     public BgmEffectSettings CurrentEffect => currentEffect;
 
+    /// <summary> 今鳴っているチャンネルの音程（1＝そのまま。確かめ用） </summary>
+    public float CurrentPitch => channels != null ? channels[activeIndex].CurrentPitch : 1.0f;
+
     public float MasterVolume
     {
         get => masterVolume;
         set
         {
             masterVolume = Mathf.Clamp01(value);
-            if(channels == null) { return; }
-            foreach(BgmChannel channel in channels) { channel.MasterVolume = masterVolume; }
+            ApplyMasterVolume();
         }
+    }
+
+    // 世界の中の歌に近づいたときに BGM を少し下げる割合（0＝下げない。WorldSong が毎フレーム書く）
+    private float duckTarget;
+    private float duckCurrent;
+
+    /// <summary> BGM を下げる割合（0〜1。近くで歌が鳴っているとき）。毎フレーム書き直す。書かれなければ 0 に戻る </summary>
+    public static void SetDuck(float amount)
+    {
+        if(instance == null) { return; }
+        instance.duckTarget = Mathf.Max(instance.duckTarget, Mathf.Clamp01(amount));
+    }
+
+    /// <summary> 今 BGM を下げている割合（確かめ用） </summary>
+    public float DuckAmount => duckCurrent;
+
+    /// <summary> 今鳴っている曲の再生位置（秒。拍に合わせるため。鳴っていなければ -1） </summary>
+    public float CurrentTime
+    {
+        get
+        {
+            if(channels == null || currentClip == null) { return -1.0f; }
+            AudioSource s = channels[activeIndex].Source;
+            return s.isPlaying && s.clip == currentClip ? s.time : -1.0f;
+        }
+    }
+
+    private void ApplyMasterVolume()
+    {
+        if(channels == null) { return; }
+        float v = masterVolume * (1.0f - duckCurrent);
+        foreach(BgmChannel channel in channels) { channel.MasterVolume = v; }
     }
 
     //=====================================================================
@@ -137,6 +171,16 @@ public class BgmManager : MonoBehaviour
     private void Update()
     {
         UpdateEffect(false);
+    }
+
+    private void LateUpdate()
+    {
+        // 下げる割合へなめらかに寄せる（歌が Update で書いた値を、ここで読んで 0 に戻す）
+        float goal = duckTarget;
+        duckTarget = 0.0f;
+        if(Mathf.Approximately(goal, duckCurrent)) { return; }
+        duckCurrent = Mathf.MoveTowards(duckCurrent, goal, DeltaTime * 1.5f);
+        ApplyMasterVolume();
     }
 
     //=====================================================================
@@ -280,7 +324,7 @@ public class BgmManager : MonoBehaviour
         if(channels == null) { return; }
 
         if(overrideSettings != null)    { targetEffect.CopyFrom(overrideSettings); }
-        else if(effectProfile != null)  { effectProfile.Evaluate(BgmProgress.Value, targetEffect); }
+        else if(effectProfile != null)  { effectProfile.Evaluate(effectProfile.CurrentValue, targetEffect); }
         else                            { targetEffect.ResetToClean(); }
 
         if(instant || effectSmoothTime <= 0.0f)

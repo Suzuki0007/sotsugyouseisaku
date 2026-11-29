@@ -67,6 +67,13 @@ public class BgmEffectSettings
     [Range(0.0f, 1.0f)]
     public float reverb = 0.0f;
 
+    [Header("音程のゆれ（調律のずれ）: 0で無効")]
+    [Range(0.0f, 50.0f), Tooltip("曲全体の音程が、ゆっくり上下にずれる幅（セント。100 で半音）。10〜15 で「少しずれている」くらい。古いテープのような揺れにもなる")]
+    public float pitchWobbleCents = 0.0f;
+
+    [Range(0.02f, 2.0f), Tooltip("音程のゆれの速さ（1 秒に何回）。0.1〜0.3 でゆっくり")]
+    public float pitchWobbleRate = 0.15f;
+
     [Header("音量")]
     [Range(0.0f, 1.0f)]
     public float volume = 1.0f;
@@ -97,6 +104,8 @@ public class BgmEffectSettings
         echoDelay         = other.echoDelay;
         echoDecay         = other.echoDecay;
         reverb            = other.reverb;
+        pitchWobbleCents  = other.pitchWobbleCents;
+        pitchWobbleRate   = other.pitchWobbleRate;
         volume            = other.volume;
     }
 
@@ -119,7 +128,9 @@ public class BgmEffectSettings
         result.echoDelay         = Mathf.Lerp(a.echoDelay, b.echoDelay, t);
         result.echoDecay         = Mathf.Lerp(a.echoDecay, b.echoDecay, t);
         result.reverb            = Mathf.Lerp(a.reverb, b.reverb, t);
-        result.volume            = Mathf.Lerp(a.volume, b.volume, t);
+        result.pitchWobbleCents  = Mathf.Lerp(a.pitchWobbleCents, b.pitchWobbleCents, t);
+        result.pitchWobbleRate   = Mathf.Lerp(a.pitchWobbleRate, b.pitchWobbleRate, t);
+        result.volume           = Mathf.Lerp(a.volume, b.volume, t);
     }
 
     private static float LerpFrequency(float a, float b, float t)

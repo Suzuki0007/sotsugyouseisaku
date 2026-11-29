@@ -37,8 +37,24 @@ public class BgmEffectProfile : ScriptableObject
     // 変数
     //=====================================================================
 
+    /// <summary> 何の値でキーを選ぶか（番号で保存されるので末尾に足す） </summary>
+    public enum Source
+    {
+        [InspectorName("ゲームの進行度（BgmProgress）")] Progress = 0,
+        [InspectorName("色の戻り具合（調律した分。シーンごとにセーブ）")] ColorRestore = 1,
+    }
+
+    [SerializeField, Label("何で変えるか")]
+    [Tooltip("ゲームの進行度：BgmProgress の値（セーブされない）。色の戻り具合：部品「色の戻り具合を変える」の値（調律するほど 1 に近づく。シーンごとにセーブされる）")]
+    private Source source = Source.Progress;
+
     [SerializeField, Tooltip("進行度ごとの設定 (並び順は自由)")]
     private List<Key> keys = new List<Key>();
+
+    /// <summary> 今の値（何で変えるか に合わせて 0〜1） </summary>
+    public float CurrentValue => source == Source.ColorRestore ? PresentationDirector.RestoreAmount : BgmProgress.Value;
+
+    public Source ValueSource => source;
 
     //=====================================================================
     // 関数

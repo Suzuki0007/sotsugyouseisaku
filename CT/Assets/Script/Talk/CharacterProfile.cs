@@ -71,6 +71,10 @@ public class CharacterProfile : ScriptableObject
     [Tooltip("このキャラが話すときの文字送りの音（空なら会話の画面〔DialogueManager〕の音）")]
     private SeData typeSe;
 
+    [SerializeField, Label("話し方")]
+    [Tooltip("このキャラの文の出し方（にじむ・速く一気に・手書き など。Create > CT > 会話 > 話し方）。空なら会話の画面のふつうの出し方。( で始まる心の声は、会話の画面の「心の声の話し方」が先")]
+    private SpeechStyle speechStyle;
+
     //=====================================================================
     // プロパティ
     //=====================================================================
@@ -81,6 +85,9 @@ public class CharacterProfile : ScriptableObject
 
     /// <summary> 文字送りの音（空なら会話の画面の音） </summary>
     public SeData TypeSe => typeSe;
+
+    /// <summary> 話し方（空なら会話の画面のふつうの出し方） </summary>
+    public SpeechStyle Speech => speechStyle;
 
     public PortraitSide Side => side;
 

@@ -30,7 +30,9 @@ Assets/Script/Intaract/**	shosai,corridor,stage1_2_rescue	調べる
 Assets/Script/Item/**	shosai,stage1_2_rescue	アイテム
 Tests/Baselines/**	-	見た目の基準画像（作り直したシナリオはその場で流している）
 Assets/Data/Map/**	mapchip_beach,mapchip_tower,mapchip_staging	マップの土台・小物・部屋のテーマのデータ
-Assets/Script/Map/Look/**	mapchip_beach,mapchip_tower,mapchip_staging	マップの見た目・マップ演出の部品（11-29 に分けた）
+Assets/Script/Map/Look/FarScenery.cs	sound_depth	遠くの景色（音と奥行きの見本）
+Assets/Script/Map/Look/Vista.cs	sound_depth	見晴らし（音と奥行きの見本）
+Assets/Script/Map/Look/**	mapchip_beach,mapchip_tower,mapchip_staging,sound_depth	マップの見た目・マップ演出の部品（11-29 に分けた）
 Assets/Script/Map/Plan/**	mapchip_beach,mapchip_tower,mapchip_staging	マップの土台（設計図）
 Assets/Script/Map/Props/**	mapchip_tower,mapchip_staging	小物の置き場・部屋のテーマ
 Assets/Script/Map/**	mapchip_test,mapchip_beach,mapchip_tower,mapchip_staging,timpani	マップの範囲・見た目
@@ -42,11 +44,20 @@ Assets/Script/Camera/CameraWork.cs	mapchip_staging,presentation_lens	カメラ�
 Assets/Script/Camera/CameraShot*.cs	mapchip_staging	部品「カメラワーク」・構図の目印
 Assets/Script/Camera/**	presentation_lens,op,landing_desert	カメラ・シネマ演出・字幕
 Assets/Script/StageDarkness/**	stage1_2_rescue,presentation_test	暗さ
-Assets/Script/Talk/**	op,landing_beach,stage1_2_rescue,shosai	会話の仕組み
+Assets/Script/Talk/**	op,landing_beach,stage1_2_rescue,shosai,sound_depth	会話の仕組み（sound_depth＝話し方）
 Assets/Data/Dialogue/**	op,landing_beach,landing_desert,stage1_2_rescue,shosai,corridor	会話の文（文だけなら rules/tests.md：検索で当たった物だけでもよい）
 Assets/Script/Signal/**	timpani,corridor	合図
 Assets/Script/Flag/**	shosai,corridor,stage1_2_rescue	フラグ
-Assets/Script/Bgm/**	title_newgame_continue	BGM
+Assets/Script/Bgm/**	title_newgame_continue,sound_depth	BGM（sound_depth＝調律で音程がそろう・歌で下がる）
+Assets/Data/Audio/**	sound_depth	BGM のエフェクトのデータ（調律の見本は Test_Mapchip の歌う音楽生物の部屋だけで使っている）
+Assets/Script/Se/WorldSong.cs	sound_depth	その場で歌う
+Assets/SE/仮/**	sound_depth	仮の歌（音楽生物）
+Assets/Images/Mapchip/仮/**	sound_depth	いない人の跡の仮の絵
+Assets/Data/Characters/Speech/**	sound_depth,shosai,corridor	話し方（心の声・シグル・カイロス）
+Assets/Data/Characters/**	op,landing_beach,stage1_2_rescue,shosai,corridor	キャラの設定（名前・色・立ち絵・話し方）
+Assets/Prefab/UI/DialogueSystem.prefab	op,landing_beach,shosai,corridor,sound_depth	会話の仕組みのプレハブ
+Assets/Fonts/KleeOne/**	sound_depth	手書きの字（カイロスの話し方）
+Assets/Script/Se/SeManager.cs	sound_depth	効果音の窓口（音量の割合・鳴っているか）
 Assets/Script/Se/**	-	音（耳で確かめる）
 Assets/Script/UI/**	title_newgame_continue,gameover_retry	UI
 Assets/Fonts/**	-	フォント（再生で変わる。end.ps1 が戻す）

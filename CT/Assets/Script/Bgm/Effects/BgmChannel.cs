@@ -34,6 +34,10 @@ public class BgmChannel : MonoBehaviour
     private float effectVolume = 1.0f;
     private float masterVolume = 1.0f;
 
+    // 音程のゆれの位相
+    private float pitchPhase;
+    private int pitchFrame = -1;
+
     //=====================================================================
     // プロパティ
     //=====================================================================
@@ -144,9 +148,22 @@ public class BgmChannel : MonoBehaviour
         reverb.room = Mathf.Lerp(-3000.0f, 0.0f, settings.reverb);
         reverb.reverbLevel = Mathf.Lerp(-3000.0f, 500.0f, settings.reverb);
 
+        // 音程のゆれ（位相は1フレームに1回だけ進める。速さが変わっても飛ばない）
+        if(pitchFrame != Time.frameCount)
+        {
+            pitchFrame = Time.frameCount;
+            pitchPhase += Mathf.Min(Time.unscaledDeltaTime, 0.1f) * settings.pitchWobbleRate * Mathf.PI * 2.0f;
+            if(pitchPhase > Mathf.PI * 2.0f) { pitchPhase -= Mathf.PI * 2.0f; }
+        }
+        float cents = settings.pitchWobbleCents > 0.01f ? settings.pitchWobbleCents * Mathf.Sin(pitchPhase) : 0.0f;
+        source.pitch = Mathf.Pow(2.0f, cents / 1200.0f);
+
         effectVolume = settings.volume;
         UpdateVolume();
     }
+
+    /// <summary> 今の音程（1＝そのまま。確かめ用） </summary>
+    public float CurrentPitch => source != null ? source.pitch : 1.0f;
 
     private void UpdateVolume()
     {

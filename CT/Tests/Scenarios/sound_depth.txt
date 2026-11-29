@@ -1,0 +1,78 @@
+# Test_Mapchip の北「音と奥行きの見本」（2026-11-29 音と字幕と奥行きのプラン 段階 1〜5）
+# R1 音楽生物を本当の E キーで 3 体直す → その場で歌う・光が脈打つ・BGM が少し下がる・色の戻り具合が増えて部屋の曲の音程がそろう → 3 体で「調律がそろう」
+# R3 暗く狭い通路を歩いて抜けると、見晴らしで 1 度だけ引いて遠くの機関を見せる（3 体そろったので機関が回っている）
+# R2 台座の会話で、心の声＝にじむ・シグル＝速く一気に・カイロス＝手書きの字
+# → オートセーブ → ロードしても、色の戻り具合・歌・見晴らしを見たこと・機関が動いていることが残る
+scene Test_Mapchip
+save on
+wait 1
+# ---- R1 歌う音楽生物の部屋 ----
+warp 32,150.6                            # 音楽生物 1 を直す台座の上
+wait 1
+expect eval PresentationDirector.RestoreAmount < 0.01f
+expect within 5 BgmManager.Instance.CurrentEffect.pitchWobbleCents > 10f        # 部屋の中は曲の音程がずれている
+expect eval !UnityEngine.GameObject.Find("音と奥行きの見本（Test_Mapchip_SoundDepth）/R1 歌う音楽生物の部屋/音楽生物1").GetComponent<WorldSong>().IsSinging
+key E
+expect within 4 UnityEngine.GameObject.Find("音と奥行きの見本（Test_Mapchip_SoundDepth）/R1 歌う音楽生物の部屋/音楽生物1").GetComponent<WorldSong>().IsSinging
+expect within 4 PresentationDirector.RestoreAmount > 0.3f
+expect within 4 UnityEngine.GameObject.Find("音と奥行きの見本（Test_Mapchip_SoundDepth）/R1 歌う音楽生物の部屋/音楽生物1").GetComponent<WorldSong>().CurrentVolume > 0.3f
+expect within 4 UnityEngine.GameObject.Find("音と奥行きの見本（Test_Mapchip_SoundDepth）/R1 歌う音楽生物の部屋/音楽生物1").GetComponent<WorldSong>().CurrentLight > 0.3f   # ノアに見える歌（光が脈打つ）
+expect within 4 BgmManager.Instance.DuckAmount > 0.05f                               # 近くで歌うと BGM が少し下がる
+expect within 5 BgmManager.Instance.CurrentEffect.pitchWobbleCents < 10f            # 1 体分そろう
+capture sound_depth_song
+warp 37,150.6                            # 音楽生物 2 の台座の上
+wait 0.5
+key E
+expect within 4 UnityEngine.GameObject.Find("音と奥行きの見本（Test_Mapchip_SoundDepth）/R1 歌う音楽生物の部屋/音楽生物2").GetComponent<WorldSong>().IsSinging
+warp 42,150.6                            # 音楽生物 3 の台座の上
+wait 0.5
+key E
+expect within 6 TimeFlow.Volume < 0.1f                                               # 調律がそろう：無音
+expect within 10 PresentationDirector.RestoreAmount > 0.99f
+expect within 10 TimeFlow.Volume > 0.9f
+expect within 5 BgmManager.Instance.CurrentEffect.pitchWobbleCents < 0.5f           # 曲がそろった
+wait until 8 !EventSequence.IsBusy
+# 離れると聞こえない
+warp 24.5,147                            # 回廊（音楽生物 1 から 7 マスより遠い）
+expect within 4 UnityEngine.GameObject.Find("音と奥行きの見本（Test_Mapchip_SoundDepth）/R1 歌う音楽生物の部屋/音楽生物1").GetComponent<WorldSong>().CurrentVolume < 0.02f
+# ---- R3 見晴らし ----
+warp 21.6,150.9                          # 暗く狭い通路の東の端
+wait 1
+expect eval !UnityEngine.Object.FindAnyObjectByType<Vista>().Seen
+key LeftArrow 2600                       # 狭い通路を歩いて抜ける
+expect within 6 UnityEngine.Object.FindAnyObjectByType<Vista>().Seen
+expect within 6 UnityEngine.Object.FindAnyObjectByType<CameraWork>() != null && UnityEngine.Object.FindAnyObjectByType<CameraWork>().IsActive   # ゆっくり引く
+wait 3
+capture sound_depth_vista
+wait until 15 !EventSequence.IsBusy
+expect within 8 !UnityEngine.Object.FindAnyObjectByType<CameraWork>().IsActive      # 戻る
+expect eval UnityEngine.GameObject.Find("音と奥行きの見本（Test_Mapchip_SoundDepth）/R3 見晴らし/遠くの景色：止まった巨大な機関").GetComponentInChildren<LoopMotion>().IsMoving   # 3 体そろったので動いている
+# ---- R2 いない人の部屋（話し方） ----
+warp 30.5,162.6                          # 話し方の見本の台座の上
+wait 0.5
+key E
+expect within 4 DialogueManager.IsBusy
+expect talk 誰かが
+expect within 2 UnityEngine.Object.FindAnyObjectByType<DialogueManager>().CurrentLineFade > 0.4f        # 心の声はにじむ
+advance 1
+expect talk さっさと
+expect within 2 UnityEngine.Object.FindAnyObjectByType<DialogueManager>().CurrentLineInterval < 0.02f   # シグルは速く一気に
+advance 1
+expect talk 親愛なる
+expect within 2 UnityEngine.Object.FindAnyObjectByType<DialogueManager>().CurrentBodyFontName.Contains("Klee")   # カイロスは手書きの字
+capture sound_depth_kairos
+advance all
+expect within 6 !DialogueManager.IsBusy
+# ---- ロードしても困らないか ----
+warp 24.5,156                            # 回廊
+wait 1
+autosave
+reload
+wait 2
+expect eval PresentationDirector.RestoreAmount > 0.99f
+expect within 4 UnityEngine.GameObject.Find("音と奥行きの見本（Test_Mapchip_SoundDepth）/R1 歌う音楽生物の部屋/音楽生物3").GetComponent<WorldSong>().IsSinging
+expect eval UnityEngine.Object.FindAnyObjectByType<Vista>().Seen
+expect within 4 UnityEngine.GameObject.Find("音と奥行きの見本（Test_Mapchip_SoundDepth）/R3 見晴らし/遠くの景色：止まった巨大な機関").GetComponentInChildren<LoopMotion>().IsMoving
+expect eval !UnityEngine.Object.FindAnyObjectByType<CameraWork>() || !UnityEngine.Object.FindAnyObjectByType<CameraWork>().IsActive
+expect eval TimeFlow.Scale > 0.99f && UnityEngine.AudioListener.volume > 0.99f
+expect no-error

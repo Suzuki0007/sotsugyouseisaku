@@ -7,6 +7,7 @@
 
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -97,6 +98,35 @@ public class DialogueManager : Singleton<DialogueManager>
     [SerializeField, Label("何文字ごとに鳴らす", 1)]
     [Tooltip("1 なら毎文字。2〜3 にすると、うるさくならない。空白・記号では鳴らさない")]
     private int typeSeEvery = 2;
+
+    [Header("話し方（文の出し方。11-29）")]
+
+    [SerializeField, Label("心の声の話し方")]
+    [Tooltip("( か （ で始まる文（心の声）の出し方。空ならキャラの話し方のまま。にじむ出し方の Speech_心の声 が見本")]
+    private SpeechStyle innerVoiceStyle;
+
+    [System.Serializable]
+    public class NamedSpeech
+    {
+        [Label("名前")]
+        [Tooltip("会話の「名前」の列（キャラの設定がない人：カイロス など）")]
+        public string name;
+
+        [Label("話し方")]
+        public SpeechStyle style;
+    }
+
+    [SerializeField]
+    [Tooltip("キャラの設定（CharacterProfile）がない人の話し方。名前の列と同じ名前のとき使う")]
+    private List<NamedSpeech> namedSpeech = new List<NamedSpeech>();
+
+    // 話し方で変えた字・色を戻すための元の値（書く先ごと）
+    private TMP_Text styledBody;
+    private TMP_FontAsset styledBodyFont;
+    private Color styledBodyColor;
+    // 今の文の 1 字の間・浮かぶ秒数（話し方がなければ今までの値）
+    private float lineInterval;
+    private float lineFade;
 
     [Header("シネマ演出（上下の帯・字幕）")]
 
@@ -871,6 +901,14 @@ public class DialogueManager : Singleton<DialogueManager>
         TMP_Text body = Body;
         if(bodyFade != null) { StopCoroutine(bodyFade); bodyFade = null; }
         if(body.alpha < 1.0f) { body.alpha = 1.0f; }
+
+        // 話し方（字・色・前後の記号・1 字の間・浮かぶ秒数）。なければ今までの出し方
+        SpeechStyle style = SpeechOf(lines != null && index < lines.Length ? lines[index] : null, text);
+        ApplySpeechLook(body, style);
+        if(style != null) { text = style.Prefix + text + style.Suffix; }
+        lineInterval = style != null ? style.CharInterval : charInterval;
+        lineFade = style != null ? style.FadeSeconds : (cinema != null ? cinemaCharFade : 0.0f);
+
         body.text = text;
         body.maxVisibleCharacters = 0;
 
@@ -878,8 +916,8 @@ public class DialogueManager : Singleton<DialogueManager>
         body.ForceMeshUpdate();
         int total = body.textInfo.characterCount;
 
-        // シネマ演出：1文字ずつふわっと浮かび上がる
-        if(cinema != null && cinemaCharFade > 0.0f && charInterval > 0.0f)
+        // 1文字ずつふわっと浮かび上がる（シネマ演出・にじむ／手書きの話し方）
+        if(lineFade > 0.0f && lineInterval > 0.0f)
         {
             yield return FadeInChars(body, total);
             typingCoroutine = null;
@@ -887,7 +925,7 @@ public class DialogueManager : Singleton<DialogueManager>
             yield break;
         }
 
-        if(charInterval > 0f)
+        if(lineInterval > 0f)
         {
             SeData se = TypeSeOf(lines != null && index < lines.Length ? lines[index] : null);
             int every = Mathf.Max(1, typeSeEvery);
@@ -900,7 +938,7 @@ public class DialogueManager : Singleton<DialogueManager>
                     if(sounding % every == 0) { SeManager.PlaySe(se); }
                     sounding++;
                 }
-                yield return new WaitForSeconds(charInterval);
+                yield return new WaitForSeconds(lineInterval);
             }
         }
 
@@ -923,12 +961,12 @@ public class DialogueManager : Singleton<DialogueManager>
         int sounding = 0;
         int started = 0;
 
-        float duration = (total - 1) * charInterval + cinemaCharFade;
+        float duration = (total - 1) * lineInterval + lineFade;
         float elapsed = 0.0f;
         while(true)
         {
             // 始まった文字の音（今までの文字送りと同じ鳴らし方）
-            while(started < total && elapsed >= started * charInterval)
+            while(started < total && elapsed >= started * lineInterval)
             {
                 if(se != null && IsSoundingChar(info.characterInfo[started].character))
                 {
@@ -954,7 +992,7 @@ public class DialogueManager : Singleton<DialogueManager>
             TMP_CharacterInfo c = info.characterInfo[i];
             if(!c.isVisible) { continue; }
 
-            float a = Mathf.Clamp01((elapsed - i * charInterval) / cinemaCharFade);
+            float a = Mathf.Clamp01((elapsed - i * lineInterval) / Mathf.Max(0.0001f, lineFade));
             Color32[] colors = info.meshInfo[c.materialReferenceIndex].colors32;
             if(colors == null || c.vertexIndex + 3 >= colors.Length) { continue; }
 
@@ -970,6 +1008,62 @@ public class DialogueManager : Singleton<DialogueManager>
         if(line != null && line.character != null && line.character.TypeSe != null) { return line.character.TypeSe; }
         return typeSe;
     }
+
+    /// <summary>
+    /// その文の話し方：心の声（( か （ で始まる）なら「心の声の話し方」、次にキャラの話し方、キャラの設定がなければ名前ごとの話し方
+    /// </summary>
+    public SpeechStyle SpeechOf(DialogueData.Line line, string text)
+    {
+        if(innerVoiceStyle != null && !string.IsNullOrEmpty(text))
+        {
+            string t = text.TrimStart();
+            if(t.Length > 0 && (t[0] == '(' || t[0] == '（')) { return innerVoiceStyle; }
+        }
+        if(line == null) { return null; }
+        if(line.character != null && line.character.Speech != null) { return line.character.Speech; }
+        string n = line.DisplayName;
+        if(!string.IsNullOrEmpty(n) && namedSpeech != null)
+        {
+            foreach(NamedSpeech s in namedSpeech) { if(s != null && s.style != null && s.name == n) { return s.style; } }
+        }
+        return null;
+    }
+
+    /// <summary> 話し方の字と色にする（話し方がなければ元の字と色に戻す） </summary>
+    private void ApplySpeechLook(TMP_Text body, SpeechStyle style)
+    {
+        if(body == null) { return; }
+        if(styledBody != body)
+        {
+            RestoreSpeechLook();
+            styledBody = body;
+            styledBodyFont = body.font;
+            styledBodyColor = body.color;
+        }
+        TMP_FontAsset fa = style != null ? style.FontAsset(styledBodyFont) : null;
+        TMP_FontAsset wantFont = fa != null ? fa : styledBodyFont;
+        if(body.font != wantFont) { body.font = wantFont; }
+        Color wantColor = style != null && style.UseColor ? style.TextColor : styledBodyColor;
+        if(body.color != wantColor) { body.color = wantColor; }
+    }
+
+    /// <summary> 話し方で変えた字と色を元に戻す（会話を閉じたとき） </summary>
+    private void RestoreSpeechLook()
+    {
+        if(styledBody == null) { return; }
+        if(styledBodyFont != null && styledBody.font != styledBodyFont) { styledBody.font = styledBodyFont; }
+        styledBody.color = styledBodyColor;
+        styledBody = null;
+    }
+
+    /// <summary> 今の文の 1 字の間（話し方を入れた値。確かめ用） </summary>
+    public float CurrentLineInterval => lineInterval;
+
+    /// <summary> 今の文の 1 字が浮かぶ秒数（確かめ用） </summary>
+    public float CurrentLineFade => lineFade;
+
+    /// <summary> 今の文の字の名前（確かめ用） </summary>
+    public string CurrentBodyFontName => Body != null && Body.font != null ? Body.font.name : "";
 
     /// <summary> 音を鳴らす文字か（空白・句読点・記号・括弧では鳴らさない） </summary>
     private static bool IsSoundingChar(char c)
@@ -988,7 +1082,7 @@ public class DialogueManager : Singleton<DialogueManager>
         TMP_Text body = Body;
         body.maxVisibleCharacters = int.MaxValue;
         // 1文字ずつのフェードの途中で送られたときも、全部の文字をくっきり出す（頂点の色を作り直す）
-        if(cinema != null) { body.ForceMeshUpdate(); }
+        if(cinema != null || lineFade > 0.0f) { body.ForceMeshUpdate(); }
         isTyping = false;
 
         if(SubtitleMode) { cinema.SetNextMark(true); }

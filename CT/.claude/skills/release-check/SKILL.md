@@ -29,6 +29,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .claude/skills/unity-playtes
 - [ ] デバッグ用の表示：`PerfMonitor`（F3）・`DebugWindow` の無敵や `DebugStartState` がビルドで効かないか（`Health.PlayerInvincible` が既定で false）。Debug.Log が毎フレーム・命中ごとに出ていないか（code-map の「提出前に整理したいもの」）。
 - [ ] 品質の設定：エディタの品質レベルが Very Low になっていた件（11-13）。PC の既定のレベルを確かめる。
 - [ ] 音：47MB の WAV の読み込み設定、タイトルの BGM が空（`rules/audio.md`）。
+- [ ] **フォントのライセンスを同梱**（SIL Open Font License：フォントを含めて配るときは、著作権の表示とライセンスの文章を一緒に入れる決まり。クレジット画面に名前を出す必要はない）：ビルドのフォルダに `Assets/Fonts/KleeOne/OFL_KleeOne.txt`（Klee One）と Noto Sans JP の OFL をコピーする（Noto Sans JP の OFL の文書はまだプロジェクトにない＝Google Fonts から取る）。
+- [ ] 仮の素材：`Assets/Images/Mapchip/仮/`・`Assets/SE/仮/`（コードで作った仮の絵・仮の歌。今は試しのシーン Test_Mapchip だけで使う）がビルドに入るシーンから参照されていないか。
 - [ ] `Docs/code-map.md` の「4. 問題点」の **高** の行と、CLAUDE.md の「問題点の要約」を一覧に転記（足音が鳴らない・リトライの位置など）。
 - [ ] セーブ：はじめから → OP → オートセーブ → タイトル → つづきから（シナリオ `title_newgame_continue` が合格していれば済み）。
 

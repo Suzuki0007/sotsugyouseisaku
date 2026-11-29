@@ -135,6 +135,28 @@ MonoBehaviour:
   charInterval: 0.04
   typeSe: {fileID: 11400000, guid: b2c00df1d5c5d9840a7018131637c22f, type: 2}
   typeSeEvery: 2
+  innerVoiceStyle: {fileID: 11400000, guid: 1ace7d1cad758c448a913d2259f1dce4, type: 2}
+  namedSpeech:
+  - name: "\u30AB\u30A4\u30ED\u30B9"
+    style: {fileID: 11400000, guid: 2c715f9a16bd56149bfbc289c2cf8f0e, type: 2}
+  useCinema: 1
+  cinemaBarHeight: 0.1
+  cinemaFadeHeight: 0.13
+  cinemaBackdrop: 0.8
+  cinemaZoom: 1.1
+  cinemaMoveTime: 1.2
+  cinemaTextDelay: 0.5
+  cinemaCharFade: 0.4
+  cinemaLineFade: 0.3
+  cinemaEndFade: 0.5
+  cinemaInactivePortraitColor: {r: 0.85, g: 0.85, b: 0.9, a: 0.45}
+  cinemaShowPortraits: 1
+  cinemaPortraitScale: 0.75
+  cinemaPortraitInset: 0
+  cinemaPortraitFade: 0.2
+  cinemaTextStyle: 0
+  cinemaBoxScale: 0.8
+  cinemaBoxOffset: 70
 --- !u!1 &8620036278965963066
 GameObject:
   m_ObjectHideFlags: 0

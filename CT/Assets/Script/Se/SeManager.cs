@@ -102,6 +102,7 @@ public class SeManager : MonoBehaviour
         public bool hasFollow;
         public int serial;
         public float baseVolume;
+        public float volumeScale = 1.0f;
         public float startTime;
     }
 
@@ -339,6 +340,7 @@ public class SeManager : MonoBehaviour
         slot.follow = follow;
         slot.hasFollow = follow != null;
         slot.baseVolume = data.Volume;
+        slot.volumeScale = 1.0f;
         slot.startTime = now;
         slot.serial = ++serialCounter;
         if(serialCounter == int.MaxValue) { serialCounter = 0; }
@@ -420,7 +422,31 @@ public class SeManager : MonoBehaviour
         foreach(Slot slot in slots)
         {
             if(slot.data == null) { continue; }
-            slot.source.volume = slot.baseVolume * masterVolume;
+            slot.source.volume = slot.baseVolume * slot.volumeScale * masterVolume;
         }
+    }
+
+    /// <summary>
+    /// ハンドルで指定したSEの音量を、SeData の音量に対する割合で変える（0〜1。近づくと大きくなる歌など）
+    /// 別のSEに使い回されていたら何もしない。鳴っていれば true
+    /// </summary>
+    public static bool SetVolumeScale(SeHandle handle, float scale)
+    {
+        if(!handle.IsValid || instance == null || instance.slots == null) { return false; }
+        if(handle.Slot < 0 || handle.Slot >= instance.slots.Length) { return false; }
+        Slot slot = instance.slots[handle.Slot];
+        if(slot.serial != handle.Serial || slot.data == null) { return false; }
+        slot.volumeScale = Mathf.Clamp01(scale);
+        slot.source.volume = slot.baseVolume * slot.volumeScale * instance.masterVolume;
+        return true;
+    }
+
+    /// <summary> ハンドルで指定したSEが今も鳴っているか </summary>
+    public static bool IsPlaying(SeHandle handle)
+    {
+        if(!handle.IsValid || instance == null || instance.slots == null) { return false; }
+        if(handle.Slot < 0 || handle.Slot >= instance.slots.Length) { return false; }
+        Slot slot = instance.slots[handle.Slot];
+        return slot.serial == handle.Serial && slot.data != null && slot.source.isPlaying;
     }
 }

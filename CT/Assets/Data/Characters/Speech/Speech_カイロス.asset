@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a56d35afcbb8ca3428771b7dff4a9bab, type: 3}
+  m_Name: "Speech_\u30AB\u30A4\u30ED\u30B9"
+  m_EditorClassIdentifier: Assembly-CSharp::SpeechStyle
+  reveal: 3
+  charInterval: 0.09
+  fadeSeconds: 0.25
+  font: {fileID: 12800000, guid: e66d2f9de6a543e4f9550032516c7687, type: 3}
+  prefix: 
+  suffix: 
+  useColor: 1
+  color: {r: 0.96, g: 0.9, b: 0.78, a: 1}

@@ -29,6 +29,8 @@ public static class MapStagingMenu
         Lonely = 6,     // 寂しさ
         MemoryIn = 7,   // 回想に入る
         MemoryOut = 8,  // 回想から戻る
+        Tune = 9,       // 調律がそろう
+        Vista = 10,     // 見晴らし（狭い通路 → 開ける）
     }
 
     public static string NameOf(Kind k)
@@ -43,6 +45,8 @@ public static class MapStagingMenu
             case Kind.Shock:      return "ショック";
             case Kind.Lonely:     return "寂しさ";
             case Kind.MemoryIn:   return "回想に入る";
+            case Kind.Tune:       return "調律がそろう";
+            case Kind.Vista:      return "見晴らし";
             default:              return "回想から戻る";
         }
     }
@@ -58,6 +62,8 @@ public static class MapStagingMenu
     [MenuItem(Root + "寂しさ（ゆっくり引く → 色が薄れる → 雪 → 1 枚絵）", false, 66)] private static void M6(MenuCommand c) { Menu(c, Kind.Lonely); }
     [MenuItem(Root + "回想に入る（色が抜ける・白い空間）", false, 67)] private static void M7(MenuCommand c) { Menu(c, Kind.MemoryIn); }
     [MenuItem(Root + "回想から戻る", false, 68)] private static void M8(MenuCommand c) { Menu(c, Kind.MemoryOut); }
+    [MenuItem(Root + "調律がそろう（無音 → 色が戻る → そろった曲）", false, 69)] private static void M9(MenuCommand c) { Menu(c, Kind.Tune); }
+    [MenuItem(Root + "見晴らし（狭い通路を抜けると 1 度だけゆっくり引く）", false, 70)] private static void M10(MenuCommand c) { Menu(c, Kind.Vista); }
 
     // ---- 部品をまとめて付けるメニュー ----
 
@@ -165,6 +171,7 @@ public static class MapStagingMenu
     /// </summary>
     public static GameObject Create(Kind k, Vector2 position)
     {
+        if(k == Kind.Vista) { return CreateVista(position); }
         var go = new GameObject("演出：" + NameOf(k));
         go.transform.position = new Vector3(position.x, position.y, 0.0f);
         var seq = go.AddComponent<EventSequence>();
@@ -251,7 +258,50 @@ public static class MapStagingMenu
                 Set(fb, "seconds", 3.0f);
                 break;
             }
+            case Kind.Tune:
+            {
+                // 一瞬の無音（ノアの世界）→ 無音のうちに色の戻り具合を 1 へ（曲の音程のずれもここで消える）→ そろった曲が戻ってくる
+                // 曲がそろうのは、シーンの BGM のエフェクトが「何で変えるか＝色の戻り具合」のときだけ（見本 Bgm_調律（ずれ → そろう））
+                go.AddComponent<TimeFlowEventAction>().EditorSet(TimeFlowEventAction.Kind.Mute, 0.4f, 1.0f, true);
+                Wait(go, 0.8f);
+                var cr = go.AddComponent<ColorRestoreEventAction>();
+                Set(cr, "mode", (int)ColorRestoreEventAction.Mode.Set);
+                Set(cr, "amount", 1.0f);
+                Set(cr, "seconds", 3.0f);
+                Wait(go, 1.6f);   // 曲のエフェクトは 1.5 秒ほどで目標に寄る。そろってから音を戻す
+                go.AddComponent<TimeFlowEventAction>().EditorSet(TimeFlowEventAction.Kind.Unmute, 2.5f, 1.0f, true);
+                break;
+            }
         }
+        return go;
+    }
+
+    /// <summary>
+    /// 見晴らし：入る所（Is Trigger 4×3）・手前の通路（2×6、下）・見せるイベント（ゆっくり引いて構図へ → 止まる → 戻す）
+    /// 構図の目印は上へ 5 マス（遠くの景色・高い所の灯りのほう）。置いたあとで動かす
+    /// </summary>
+    public static GameObject CreateVista(Vector2 position)
+    {
+        var go = new GameObject("見晴らし");
+        go.transform.position = new Vector3(position.x, position.y, 0.0f);
+        var box = go.AddComponent<BoxCollider2D>();
+        box.isTrigger = true;
+        box.size = new Vector2(4.0f, 3.0f);
+        var corridorGo = new GameObject("手前の通路（狭く・暗く）");
+        corridorGo.transform.SetParent(go.transform, false);
+        corridorGo.transform.localPosition = new Vector3(0.0f, -4.5f, 0.0f);
+        var corridor = corridorGo.AddComponent<BoxCollider2D>();
+        corridor.isTrigger = true;
+        corridor.size = new Vector2(2.0f, 6.0f);
+        // 点検で幅を見るための目印（Is Trigger なので何もぶつからない。見晴らしは自分の当たり判定にだけ反応する）
+        var seqGo = new GameObject("演出：見晴らし（ゆっくり引く）");
+        seqGo.transform.SetParent(go.transform, false);
+        var seq = seqGo.AddComponent<EventSequence>();
+        Set(seq, "lockPlayer", true);
+        CameraShotPoint p = Point(seqGo, "構図：見晴らし（遠くの景色と灯り）", new Vector2(0.0f, 5.0f), 0.6f, true, "開けた所全体と、遠くの景色・高い所の灯り。範囲の外まで映す");
+        Shots(seqGo, true, 2.5f, Shot(p, 3.2f, 2.2f, PresentationCurve.Smooth, 0.0f));
+        var vista = go.AddComponent<Vista>();
+        vista.EditorSet(seq, corridor, "");
         return go;
     }
 
