@@ -91,6 +91,16 @@ paths:
   - シナリオで道筋つきの `GameObject.Find("a/b/c")` は**非表示の物も見つける**（途中から Transform.Find になる）。表示を確かめるなら `.activeSelf`。
 - 波打ち際は設計図（MapPlan）が付けるので、つながるタイルにはしていない。床・砂の柄違いを混ぜるのは、柄違いの絵が届いてから。
 
+## マップ演出（カメラ・動く物・光のできごと。11-29、`Docs/マップ演出のプラン.md`・手順書 `Docs/マップ演出の作り方.md`）
+- **カメラワーク** `Camera/CameraWork`（`CameraWork.Get()` がマップのカメラに付ける）：FocusCamera の LateUpdate のあと（`DefaultExecutionOrder(1000)`）に位置と orthographicSize を上書き。**FocusCamera は変えていない**（成田さんのコード）。戻すときは FocusCamera が毎フレーム書く位置へ寄せる。寄る・引く間は Pixel Perfect Camera を止める（Test_Mapchip は PPC がオンで、止めないと大きさが変わらなかった）。
+- **1 枚絵の「シネマの帯を出したまま」（StillShow の `holdCinemaBars`）とカメラワークを同じイベントで使わない**：CinemaMode も orthographicSize を戻すのでぶつかり、帯が引っ込むまで（数秒）`CinemaMode.IsBusy` で調べられなくなった（11-29、E2 の弁が E で動かなかった原因）。マップ演出の型と演出の館の 1 枚絵はオフ。
+- セーブのキー：`LightRig/<シーン>/<ID>`（状態の名前）・`Mover/<シーン>/<ID>`・`Break/<シーン>/<ID>`・`FadeAway/<シーン>/<ID>`（セーブするときだけ）。どれも Start でセーブ（＋条件）から形を決める＝ロードしても動いた・壊れた・灯したまま。部品の Restore は使わない。
+- 歩ける範囲を変えるのは **WalkAreaExclude（歩ける範囲の子）の表示・非表示**（動く物の「終わったら非表示」、壊れる物の「壊れる前」）。WalkArea は Awake で形を読むが、表示の切り替えは効く。
+- 壊れる物は**自分を「壊れる前」に入れない**（破片のコルーチンが止まる。シーンチェックがエラー）。親に付ける。
+- 光のセットの部屋の色味：`AreaTone.SetTone` → `PresentationDirector.RefreshAreaTone`（今その範囲の中なら範囲の層を作り直す）。
+- 見本：Test_Mapchip の「演出の館」（レシピ `mapchip_staging`。書斎の西の壁 x26〜29・y40〜41 から回廊 x23〜25・y38〜140、W1/E1 y56〜64、W2/E2 y74〜86、W3/E3 y108〜124、W4/E4 y133〜140。MapBounds 66×146。**塔の中の設計図に塗り足す**ので mapchip_tower のあとに流す）。シナリオ `mapchip_staging`（43 件）。
+- シナリオの注意：1 枚絵は出た次のフレームからキーを数える → `wait until StillView.IsBusy` のあと `wait 0.5` してから `key Space`。
+
 ## 注意
 - `FocusCamera`・`PlayerMapLimit`・`MapBounds`・`PlayerSceneContext` は成田さんのコード。範囲を聞く先を変える数行だけにして、コミットメッセージで説明する。
 - WalkArea は Awake で子の形を読む。再生中に子を足しても読まない（表示・非表示の切り替えは効く）。テストで歩けない形を足すときは、親を非表示で作って子を足してから WalkArea を付けて表示する。

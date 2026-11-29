@@ -68,6 +68,20 @@ public class AreaTone : MonoBehaviour
     /// <summary> その点がこの範囲の中か </summary>
     public bool Contains(Vector2 point) => area.Contains(point);
 
+    /// <summary>
+    /// 色と明るさを変える（光のセットの状態から。今この範囲の中にいれば、その秒数で全体の光も変わる）
+    /// </summary>
+    public void SetTone(Color c, float i, float seconds)
+    {
+        color = c;
+        intensity = Mathf.Max(0.0f, i);
+        PresentationDirector.RefreshAreaTone(this, seconds);
+    }
+
+#if UNITY_EDITOR
+    public void EditorSetTone(Color c, float i) { color = c; intensity = i; }
+#endif
+
     //=====================================================================
     // 初期化
     //=====================================================================

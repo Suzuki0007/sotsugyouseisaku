@@ -32,3 +32,4 @@ MonoBehaviour:
   lightRadius: 4
   lightOffset: {x: 0, y: 0}
   scatterSpacing: 0.5
+  swingAngle: 0

@@ -93,7 +93,7 @@ public static class MapLookChecks
         // ---- 置いた小物 ----
         foreach(PlacedProp pp in placed)
         {
-            if(pp.preset != null && pp.preset.kind == PropPreset.Kind.Standing && pp.GetComponentInParent<DepthProp>() == null)
+            if(pp.preset != null && pp.preset.kind == PropPreset.Kind.Standing && pp.GetComponentInParent<DepthProp>(true) == null)
             {
                 add(SceneChecker.Level.Warning, pp, "立つ物なのに「奥行きのある物」になっていません（キャラの前後が決まらず、中へ入れます）。Hierarchy 右クリック > マップの見た目 > 奥行きのある物にする");
             }
@@ -145,6 +145,9 @@ public static class MapLookChecks
         {
             add(SceneChecker.Level.Info, null, $"影を落とす明かり（Shadows がオン）が {shadowLights} 個あります（目安 {MaxShadowLights} 個まで。重くなります。小さな明かりは Shadows をオフに）");
         }
+
+        // ---- マップ演出（動く物・壊れる物・光のセット・カメラワーク） ----
+        MapStagingChecks.Check(scene, add);
     }
 
     //=====================================================================

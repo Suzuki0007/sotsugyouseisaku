@@ -102,6 +102,9 @@ public static class ScenarioRunner
         s.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
         if(Keyboard.current != null) { InputSystem.EnableDevice(Keyboard.current); }
 
+        // Unity を前に出さない：今前にあるウィンドウ（ユーザーが作業中の物）を覚え、撮影などで Unity が前に出たら返す
+        PlayFocusSwitch.RememberForeground();
+
         Application.logMessageReceivedThreaded += OnLog;
         EditorApplication.update += Tick;
         EditorApplication.playModeStateChanged += OnPlayMode;
@@ -115,6 +118,7 @@ public static class ScenarioRunner
     {
         if(!running) { return; }
         running = false;
+        PlayFocusSwitch.ForgetForeground();
         EditorApplication.update -= Tick;
         EditorApplication.playModeStateChanged -= OnPlayMode;
         Application.logMessageReceivedThreaded -= OnLog;
@@ -143,6 +147,7 @@ public static class ScenarioRunner
     private static void Tick()
     {
         if(!running) { return; }
+        PlayFocusSwitch.KeepForeground();
         if(EditorApplication.timeSinceStartup < resumeAt) { return; }
         bool more;
         try { more = routine.MoveNext(); }

@@ -35,6 +35,12 @@ var warm = new UnityEngine.Color(1f, 0.66f, 0.36f);
   p.shadow = false; p.hasLight = false; UnityEditor.EditorUtility.SetDirty(p); }
 { var p = P("手前の管"); p.sprite = Spr("Haikan.2:Haikan.2"); p.kind = PropPreset.Kind.Foreground; p.themes = "機関室,廊下"; p.memo = "画面の一番手前を横切る管（視差で動く・キャラが下に来ると薄くなる）。出入口の上には置かない";
   p.randomFlip = true; p.scaleMin = 2.2f; p.scaleMax = 2.2f; p.shadeJitter = 0f; p.shadow = false; p.hasLight = false; p.color = new UnityEngine.Color(0.55f, 0.5f, 0.45f); UnityEditor.EditorUtility.SetDirty(p); }
+// ランタン（Ranpu.1。11-29 マップ演出）：置く・吊る（揺れる）。手に持つのは「ランタンを持つ範囲」
+{ var p = P("ランタン（置く）"); p.sprite = Spr("Ranpu.1"); p.kind = PropPreset.Kind.Standing; p.themes = "暗い部屋,廊下,機関室,書斎"; p.memo = "床に置くランタン。暗い部屋の道筋に点々と置くと、行く先がわかる（光は小さく・暖かく）";
+  p.randomFlip = false; p.scaleMin = 0.7f; p.scaleMax = 0.7f; p.shadeJitter = 0f; p.shadow = true; p.shadowStrength = 0.28f; p.footWidth = 0.6f; p.footHeight = 0.25f;
+  p.hasLight = true; p.lightColor = new UnityEngine.Color(1f, 0.7f, 0.38f); p.lightIntensity = 1.0f; p.lightRadius = 3.2f; p.lightOffset = new UnityEngine.Vector2(0f, -0.1f); p.swingAngle = 0f; UnityEditor.EditorUtility.SetDirty(p); }
+{ var p = P("ランタン（吊る・揺れる）"); p.sprite = Spr("Ranpu.1"); p.kind = PropPreset.Kind.Wall; p.themes = "暗い部屋,廊下,機関室,書斎"; p.memo = "吊り元を中心にゆっくり揺れるランタン（明かりも一緒に揺れて、影が動く）。高い所・廊下に";
+  p.randomFlip = false; p.scaleMin = 1f; p.scaleMax = 1f; p.shadeJitter = 0f; p.shadow = false; p.hasLight = true; p.lightColor = warm; p.lightIntensity = 0.9f; p.lightRadius = 4f; p.lightOffset = new UnityEngine.Vector2(0f, -0.15f); p.swingAngle = 7f; UnityEditor.EditorUtility.SetDirty(p); }
 // ---- 部屋のテーマ（Assets/Data/Map/テーマ/） ----
 if (!UnityEditor.AssetDatabase.IsValidFolder("Assets/Data/Map/テーマ")) UnityEditor.AssetDatabase.CreateFolder("Assets/Data/Map", "テーマ");
 System.Func<string, RoomTheme> T = name => {

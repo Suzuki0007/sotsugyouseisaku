@@ -1,0 +1,118 @@
+# Test_Mapchip の北西「演出の館」（2026-11-29 マップ演出）：回廊から 8 部屋を回り、本当の E キーで仕掛けを動かす → オートセーブ → ロードしても動いた・壊れた・灯したまま
+# W1 暗い部屋（ランタンを持つ・大ランタンを灯す）／E1 青と黄（光の台座）／W2 見上げる（範囲の外まで → 1 枚絵）／E2 蒸気機関（跳ね橋）
+# W3 沈む壁と記憶のかけら／E3 停電 → 非常灯、奥で壁が崩れて外の光／W4 回想の道（影が歩く）／E4 ショック（止まる・無音・1 枚絵）
+scene Test_Mapchip
+save on
+wait 1
+expect eval !UnityEditor.EditorApplication.isPaused
+# ---- W1 暗い部屋 ----
+warp 19.5,60                             # 暗い部屋の入口の内側
+expect within 3 HeldLantern.Amount > 0.95f                 # 手にランタンを持つ
+expect eval UnityEngine.GameObject.Find("演出の館（Test_Mapchip_Staging）/W1 暗い部屋（ランタンを持つ）/光のセット（暗い部屋）").GetComponent<LightRig>().CurrentName == "暗い"
+capture staging_dark
+warp 7.5,62.4                            # 奥の大きなランタン（灯す）の上
+wait 0.5
+key E
+expect within 8 UnityEngine.GameObject.Find("演出の館（Test_Mapchip_Staging）/W1 暗い部屋（ランタンを持つ）/光のセット（暗い部屋）").GetComponent<LightRig>().CurrentName == "灯した"
+wait until 10 !UnityEngine.Object.FindAnyObjectByType<CameraWork>().IsActive   # カメラが戻る
+capture staging_dark_lit
+warp 24.5,62                             # 回廊（範囲の外）
+expect within 3 HeldLantern.Amount < 0.05f                 # 出るとしまう
+# ---- E1 青と黄 ----
+warp 36.5,58.4                           # 光の台座の上
+wait 0.5
+expect eval UnityEngine.GameObject.Find("演出の館（Test_Mapchip_Staging）/E1 青と黄の光の部屋/光のセット（青と黄）").GetComponent<LightRig>().CurrentName == "青が主"
+capture staging_blue
+key E
+expect within 3 UnityEngine.GameObject.Find("演出の館（Test_Mapchip_Staging）/E1 青と黄の光の部屋/光のセット（青と黄）").GetComponent<LightRig>().CurrentName == "黄が主"
+wait 1.5
+capture staging_yellow
+key E
+expect within 3 UnityEngine.GameObject.Find("演出の館（Test_Mapchip_Staging）/E1 青と黄の光の部屋/光のセット（青と黄）").GetComponent<LightRig>().CurrentName == "半々"
+# ---- W2 見上げる ----
+warp 20.5,76                             # 天井の高い部屋の入口（入ったら見上げる範囲）
+expect within 6 UnityEngine.Object.FindAnyObjectByType<CameraWork>() != null && UnityEngine.Object.FindAnyObjectByType<CameraWork>().IsActive
+expect within 8 UnityEngine.Camera.main.transform.position.y > 90f                  # 範囲の外（大時計の上の空）まで上がる
+capture staging_lookup
+wait until 10 StillView.IsBusy           # 1 枚絵
+wait 0.5                                 # 出た瞬間のキーは数えない
+key Space
+expect within 8 !UnityEngine.Object.FindAnyObjectByType<CameraWork>().IsActive      # 戻る
+expect eval UnityEngine.Camera.main.transform.position.y < 88f
+# ---- E2 蒸気機関 ----
+warp 30.5,77.4                           # 蒸気機関の弁の上
+wait until 5 !EventSequence.IsBusy       # 見上げるのイベントが終わってから（終わる前の E は止められる）
+wait 1
+expect eval UnityEngine.GameObject.Find("演出の館（Test_Mapchip_Staging）/E2 蒸気機関の部屋（跳ね橋）/機関（霜 → 色が戻る）").GetComponent<ColorRestoreTarget>().Value < 0.01f
+key E
+expect within 12 UnityEngine.GameObject.Find("演出の館（Test_Mapchip_Staging）/E2 蒸気機関の部屋（跳ね橋）/跳ね橋（上がっている）").GetComponent<MapMover>().IsDone   # 跳ね橋が下りる
+expect within 5 UnityEngine.GameObject.Find("演出の館（Test_Mapchip_Staging）/E2 蒸気機関の部屋（跳ね橋）/機関（霜 → 色が戻る）").GetComponentInChildren<LoopMotion>().IsMoving   # 歯車が回る
+expect within 6 UnityEngine.GameObject.Find("演出の館（Test_Mapchip_Staging）/E2 蒸気機関の部屋（跳ね橋）/機関（霜 → 色が戻る）").GetComponent<ColorRestoreTarget>().Value > 0.99f
+wait until 8 !UnityEngine.Object.FindAnyObjectByType<CameraWork>().IsActive
+capture staging_engine
+warp 35.6,78.2                           # 裂け目の手前（橋の所）
+key RightArrow 1500
+expect eval UnityEngine.Object.FindAnyObjectByType<PlayerSwitchManager>().CurrentPlayer.transform.position.x > 39.2f   # 橋を渡れる
+# ---- W3 沈む壁 ----
+warp 19.5,112.4                           # 古いレバーの上
+wait 0.5
+key E
+expect within 10 UnityEngine.GameObject.Find("演出の館（Test_Mapchip_Staging）/W3 動く壁の通路/沈む壁（x6〜7）").GetComponent<MapMover>().IsDone
+wait until 8 !UnityEngine.Object.FindAnyObjectByType<CameraWork>().IsActive
+warp 9.5,112                              # 沈んだ壁の手前
+key LeftArrow 2200
+expect eval UnityEngine.Object.FindAnyObjectByType<PlayerSwitchManager>().CurrentPlayer.transform.position.x < 6f   # 奥の小部屋へ通れる
+expect within 5 UnityEngine.GameObject.Find("演出の館（Test_Mapchip_Staging）/W3 動く壁の通路/記憶のかけら（消えていく物）").GetComponent<FadeAway>().IsGone   # 近づくと消える
+# ---- E3 停電と崩れる壁 ----
+warp 29.5,110.4                           # 配電盤の上
+wait 0.5
+key E
+expect within 4 UnityEngine.GameObject.Find("演出の館（Test_Mapchip_Staging）/E3 光が変わる部屋/光のセット（光が変わる部屋）").GetComponent<LightRig>().CurrentName == "停電"
+expect within 6 UnityEngine.GameObject.Find("演出の館（Test_Mapchip_Staging）/E3 光が変わる部屋/光のセット（光が変わる部屋）").GetComponent<LightRig>().CurrentName == "非常灯"
+wait 1.5
+capture staging_emergency
+key E
+expect within 4 UnityEngine.GameObject.Find("演出の館（Test_Mapchip_Staging）/E3 光が変わる部屋/光のセット（光が変わる部屋）").GetComponent<LightRig>().CurrentName == "通常"
+warp 36.5,115                            # 奥の壁の前（進むと崩れる範囲）
+expect within 8 UnityEngine.GameObject.Find("演出の館（Test_Mapchip_Staging）/E3 光が変わる部屋/崩れる壁（奥）").GetComponent<MapBreak>().IsBroken
+expect within 6 UnityEngine.GameObject.Find("演出の館（Test_Mapchip_Staging）/E3 光が変わる部屋/光のセット（光が変わる部屋）").GetComponent<LightRig>().CurrentName == "外の光"
+wait until 10 !UnityEngine.Object.FindAnyObjectByType<CameraWork>().IsActive
+expect eval TimeFlow.Scale > 0.99f
+capture staging_broken
+key UpArrow 2500
+expect eval UnityEngine.Object.FindAnyObjectByType<PlayerSwitchManager>().CurrentPlayer.transform.position.y > 119f   # 崩れた所から露台へ出られる
+# ---- W4 回想の道 ----
+warp 20,136                              # 回想の道の入口の内側
+expect within 5 PresentationDirector.InFlashback
+expect within 6 UnityEngine.Object.FindAnyObjectByType<MemoryGhost>().IsWalking   # 昔の 2 人の影が歩き出す
+expect within 4 UnityEngine.Object.FindAnyObjectByType<MemoryReveal>().Revealed > 0.05f   # 足元から現れる
+capture staging_memory
+warp 24.5,126                            # 回廊へ出る
+expect within 6 !PresentationDirector.InFlashback
+# ---- E4 ショック ----
+warp 32.5,135.8                          # 台座「ショック」の上
+wait 3
+key E
+expect within 3 TimeFlow.Volume < 0.1f                     # 無音
+wait until 10 StillView.IsBusy
+wait 0.5
+capture staging_shock
+key Space
+expect within 6 TimeFlow.Volume > 0.9f
+wait until 8 !UnityEngine.Object.FindAnyObjectByType<CameraWork>().IsActive
+expect eval TimeFlow.Scale > 0.99f
+# ---- ロードしても困らないか ----
+warp 24.5,70                             # 回廊
+wait 1
+autosave
+reload
+wait 2
+expect eval UnityEngine.GameObject.Find("演出の館（Test_Mapchip_Staging）/W1 暗い部屋（ランタンを持つ）/光のセット（暗い部屋）").GetComponent<LightRig>().CurrentName == "灯した"
+expect eval UnityEngine.GameObject.Find("演出の館（Test_Mapchip_Staging）/E1 青と黄の光の部屋/光のセット（青と黄）").GetComponent<LightRig>().CurrentName == "半々"
+expect eval UnityEngine.GameObject.Find("演出の館（Test_Mapchip_Staging）/E2 蒸気機関の部屋（跳ね橋）/跳ね橋（上がっている）").GetComponent<MapMover>().IsDone
+expect eval UnityEngine.GameObject.Find("演出の館（Test_Mapchip_Staging）/W3 動く壁の通路/沈む壁（x6〜7）").GetComponent<MapMover>().IsDone
+expect eval UnityEngine.GameObject.Find("演出の館（Test_Mapchip_Staging）/E3 光が変わる部屋/崩れる壁（奥）").GetComponent<MapBreak>().IsBroken
+expect eval UnityEngine.GameObject.Find("演出の館（Test_Mapchip_Staging）/E3 光が変わる部屋/光のセット（光が変わる部屋）").GetComponent<LightRig>().CurrentName == "外の光"
+expect eval !UnityEngine.Object.FindAnyObjectByType<CameraWork>() || !UnityEngine.Object.FindAnyObjectByType<CameraWork>().IsActive
+expect eval TimeFlow.Scale > 0.99f && UnityEngine.AudioListener.volume > 0.99f
+expect no-error

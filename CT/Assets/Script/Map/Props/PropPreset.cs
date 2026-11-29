@@ -97,4 +97,10 @@ public class PropPreset : ScriptableObject
     [Label("散らす間隔（マス）", 0.1f, 5.0f)]
     [Tooltip("Shift を押しながらドラッグすると、この間隔ごとに少しずらして置く（がれき・小石など）")]
     public float scatterSpacing = 0.6f;
+
+    [Header("動き")]
+
+    [Label("揺れる（片側の角度）", 0.0f, 30.0f)]
+    [Tooltip("0 より大きいと、絵の上の端を吊り元にして振り子のように揺れる（吊りランタン）。0 なら揺れない")]
+    public float swingAngle = 0.0f;
 }

@@ -1228,6 +1228,17 @@ public class PresentationDirector : MonoBehaviour
     // 範囲（場所の色味・天候の範囲）
     //=====================================================================
 
+    /// <summary>
+    /// 場所の色味の値が変わった（光のセット）。今その範囲の中なら、その秒数で全体の光を合わせ直す
+    /// </summary>
+    public static void RefreshAreaTone(AreaTone tone, float seconds)
+    {
+        PresentationDirector d = instance;
+        if(d == null || tone == null || d.currentArea != tone) { return; }
+        d.lightLayers[(int)PresentationLayer.Area] = new LightLayer { set = true, custom = true, color = tone.ToneColor, intensity = tone.ToneIntensity };
+        d.StartLight(seconds, PresentationCurve.Smooth);
+    }
+
     private void TickAreas()
     {
         PlayerSwitchManager psm = PlayerSwitchManager.Instance;

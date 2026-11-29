@@ -9,6 +9,31 @@ param([switch]$KeepTestAssets)
 
 . (Join-Path $PSScriptRoot "..\..\unity-check\scripts\lib.ps1")
 
+# Reopening a scene activates the Unity window (Unity itself). Remember the window in front and give it back at the end.
+if (-not ("CtForeground" -as [type])) {
+    Add-Type @"
+using System; using System.Runtime.InteropServices;
+public class CtForeground {
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+}
+"@
+}
+$prevWindow = [CtForeground]::GetForegroundWindow()
+$prevPid = 0; [void][CtForeground]::GetWindowThreadProcessId($prevWindow, [ref]$prevPid)
+$prevIsUnity = ((Get-Process -Id $prevPid -ErrorAction SilentlyContinue).ProcessName -eq "Unity")
+function Restore-Foreground([int]$Tries = 4) {
+    if ($prevIsUnity -or $prevWindow -eq [IntPtr]::Zero) { return }
+    for ($k = 0; $k -lt $Tries; $k++) {
+        if ([CtForeground]::GetForegroundWindow() -ne $prevWindow) {
+            [CtForeground]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [CtForeground]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
+            [void][CtForeground]::SetForegroundWindow($prevWindow)
+        }
+        Start-Sleep -Milliseconds 400
+    }
+}
 if (-not (Wait-UnityReady)) { exit 2 }
 
 # --- 1. stop
@@ -22,6 +47,8 @@ if ($playing -eq $true) {
     }
 }
 unity command editor.playmode set_run_in_background --enabled false --result-only 2>$null | Out-Null
+$pf = Invoke-UnityEval -Quiet -Code "return PlayFocusSwitch.Restore();"
+if ($pf) { Write-Output $pf }
 Write-Output "play mode stopped, run_in_background restored"
 
 # --- 2. restore saves
@@ -65,5 +92,6 @@ r
 }
 
 if (Test-Path $marker) { Remove-Item $marker -Force }
+Restore-Foreground 8
 Write-Output "[RESULT] cleaned up"
 exit 0

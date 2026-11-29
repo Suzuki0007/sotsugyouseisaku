@@ -116,6 +116,23 @@ public static class PropPlacer
 
         if(p.kind == PropPreset.Kind.Foreground) { go.AddComponent<ForegroundDecor>(); }
 
+        if(p.swingAngle > 0.0f && p.sprite != null)
+        {
+            // 吊り元（絵の上の端）に空の親を置き、親を揺らす（明かりも一緒に揺れる）
+            float top = sr.bounds.max.y;
+            var pivot = new GameObject(go.name + "（吊り元）");
+            if(undo) { Undo.RegisterCreatedObjectUndo(pivot, "小物を置く"); }
+            pivot.transform.SetParent(parent, false);
+            pivot.transform.position = new Vector3(position.x, top, 0.0f);
+            go.transform.SetParent(pivot.transform, true);
+            // 揺れる明かりの影は毎フレーム作り直しになり重い（廊下に並べるとドローコールが増えた）ので、影は落とさない
+            foreach(UnityEngine.Rendering.Universal.Light2D l in go.GetComponentsInChildren<UnityEngine.Rendering.Universal.Light2D>(true)) { l.shadowsEnabled = false; }
+            var motion = pivot.AddComponent<LoopMotion>();
+            motion.EditorSet(LoopMotion.Kind.Swing, 0.3f + r2 * 0.1f, p.swingAngle, 1.0f, true);
+            motion.EditorSetPhase(r1);
+            return pivot;
+        }
+
         if(p.kind == PropPreset.Kind.Standing && p.sprite != null)
         {
             // 奥行きのある物（足元の当たり判定・前後の境目）

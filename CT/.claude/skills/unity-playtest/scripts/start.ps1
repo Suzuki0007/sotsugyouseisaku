@@ -12,6 +12,31 @@ param(
 
 . (Join-Path $PSScriptRoot "..\..\unity-check\scripts\lib.ps1")
 
+# Opening a scene / entering play mode activates the Unity window (Unity itself). Remember the window in front now and give it back after play starts.
+if (-not ("CtForeground" -as [type])) {
+    Add-Type @"
+using System; using System.Runtime.InteropServices;
+public class CtForeground {
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+}
+"@
+}
+$prevWindow = [CtForeground]::GetForegroundWindow()
+$prevPid = 0; [void][CtForeground]::GetWindowThreadProcessId($prevWindow, [ref]$prevPid)
+$prevIsUnity = ((Get-Process -Id $prevPid -ErrorAction SilentlyContinue).ProcessName -eq "Unity")
+function Restore-Foreground([int]$Tries = 4) {
+    if ($prevIsUnity -or $prevWindow -eq [IntPtr]::Zero) { return }
+    for ($k = 0; $k -lt $Tries; $k++) {
+        if ([CtForeground]::GetForegroundWindow() -ne $prevWindow) {
+            [CtForeground]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [CtForeground]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
+            [void][CtForeground]::SetForegroundWindow($prevWindow)
+        }
+        Start-Sleep -Milliseconds 400
+    }
+}
 if (-not (Wait-UnityReady)) { exit 2 }
 
 $playing = Invoke-UnityEval -Code "UnityEditor.EditorApplication.isPlaying"
@@ -70,12 +95,16 @@ r
     Write-Output "open scene: $r"
     if ($r -eq "DIRTY") { Write-Output "[ERROR] An open scene has unsaved changes. Ask the user before switching scenes."; exit 6 }
     if ($r -eq "NOTFOUND") { Write-Output "[ERROR] Scene '$Scene' not found."; exit 6 }
+    Restore-Foreground 2
 }
 
 # --- 3. play
 # a leftover temporary capture camera would cover the Main Camera (player looks missing, nothing moves)
 foreach ($s in (Find-StrayCameras -Remove)) { Write-Output "[WARN] hidden camera: $s" }
 unity command editor.playmode set_run_in_background --enabled true --result-only 2>$null | Out-Null
+# do not bring the Unity window to the front while the user works elsewhere (Game view "Play Unfocused"; end.ps1 restores it)
+$pf = Invoke-UnityEval -Quiet -Code "return PlayFocusSwitch.SetUnfocused();"
+if ($pf) { Write-Output $pf }
 unity command editor.playmode start --result-only 2>$null | Out-Null
 
 $ok = $false
@@ -86,6 +115,11 @@ for ($i = 0; $i -lt 240; $i++) {
     if ($p -eq $true) { $ok = $true; break }
 }
 if (-not $ok) { Write-Output "[ERROR] play mode did not start within 2 minutes. Run end.ps1."; exit 7 }
+# keep the capture size the same as "Play Maximized" (baselines in Tests/Baselines) without taking the focus
+$pf = Invoke-UnityEval -Quiet -Code "return PlayFocusSwitch.MaximizeIfWas();"
+if ($pf) { Write-Output $pf }
+# give the front back to the window the user was using (only if it was not Unity). Alt tap = Windows lets this process change the foreground.
+Restore-Foreground 12
 
 if (-not $NoInvincible) {
     Start-Sleep -Milliseconds 500
