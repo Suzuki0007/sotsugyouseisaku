@@ -262,6 +262,26 @@ public static class ScenarioRunner
                 yield return 0.3;
                 break;
             }
+            case "close":
+            {
+                // close still|subtitle [待つ秒]：1 枚絵（字幕）が出てキーを待つのを待ち、出た直後のキーは捨てられるので少しあけてから Space で閉じる（11-29）
+                var p = Split(a);
+                bool subtitle = p.Length > 0 && p[0] == "subtitle";
+                double limit = Now + (p.Length > 1 ? F(p[1]) : 15.0);
+                while(Now < limit && !(subtitle ? CinemaMode.IsBusy : StillView.IsBusy)) { yield return 0.1; }
+                if(!(subtitle ? CinemaMode.IsBusy : StillView.IsBusy)) { Record(st, false, (subtitle ? "subtitle" : "still") + " did not appear"); break; }
+                yield return 0.4;
+                var kb = Keyboard.current;
+                if(kb == null) { Record(st, false, "no keyboard"); break; }
+                InputSystem.QueueStateEvent(kb, new KeyboardState(Key.Space));
+                yield return 0.15;
+                if(Keyboard.current != null) { InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState()); }
+                double closeLimit = Now + 5.0;
+                while(Now < closeLimit && (subtitle ? CinemaMode.IsBusy : StillView.IsBusy)) { yield return 0.1; }
+                bool closed = !(subtitle ? CinemaMode.IsBusy : StillView.IsBusy);
+                Record(st, closed, closed ? "closed" : "still waiting for a key");
+                break;
+            }
             case "button":
             {
                 string r = "not found";
@@ -657,7 +677,10 @@ public static class ScenarioRunner
     //===================================================================
     // 画像の比較（expect looks）
     //===================================================================
-    private const int LookW = 192, LookH = 108;      // 比べる升目（画面の大きさが違っても同じ升目に縮める）
+    // 比べる升目（マップの範囲＝カメラの 4:3 の所だけを切り出して縮める。11-29 から：前は画面全体 192×108 で、
+    // ゲームビューの縦横比が変わると左右の帯の幅が変わって全部ずれた）
+    private const int LookW = 144, LookH = 108;
+    private static readonly Dictionary<string, Rect> captureRects = new Dictionary<string, Rect>();
     private const float CellDiff = 0.12f;            // 1 マスの色の差がこれより大きいと「違うマス」
     private static bool updateBaselines;
 
@@ -667,7 +690,8 @@ public static class ScenarioRunner
     private static bool LooksCompare(string name, string shot, float tolPercent, out string detail)
     {
         if(!File.Exists(shot)) { detail = "no screenshot"; return false; }
-        var cur = Shrink(File.ReadAllBytes(shot));
+        Rect area = captureRects.TryGetValue(shot, out Rect r) ? r : new Rect(0f, 0f, 1f, 1f);
+        var cur = Shrink(File.ReadAllBytes(shot), area);
         Directory.CreateDirectory(BaselineDir);
         string basePath = Path.Combine(BaselineDir, name + ".png");
         if(updateBaselines || !File.Exists(basePath))
@@ -680,7 +704,12 @@ public static class ScenarioRunner
         }
         var bas = new Texture2D(2, 2);
         bas.LoadImage(File.ReadAllBytes(basePath));
-        if(bas.width != LookW || bas.height != LookH) { var b2 = Shrink(File.ReadAllBytes(basePath)); UnityEngine.Object.DestroyImmediate(bas); bas = b2; }
+        if(bas.width != LookW || bas.height != LookH)
+        {
+            UnityEngine.Object.DestroyImmediate(bas); UnityEngine.Object.DestroyImmediate(cur);
+            detail = "baseline is the old format (" + basePath + "): run with -UpdateBaselines";
+            return false;
+        }
         var a = cur.GetPixels(); var b = bas.GetPixels();
         var diff = new Texture2D(LookW, LookH, TextureFormat.RGBA32, false);
         var outPx = new Color[a.Length];
@@ -704,7 +733,7 @@ public static class ScenarioRunner
     }
 
     // 画像を比べる升目の大きさに縮める（マスの中を何点か拾って平均）
-    private static Texture2D Shrink(byte[] png)
+    private static Texture2D Shrink(byte[] png, Rect area)
     {
         var src = new Texture2D(2, 2);
         src.LoadImage(png);
@@ -719,7 +748,9 @@ public static class ScenarioRunner
                 {
                     for(int sx = 0; sx < 3; sx++)
                     {
-                        c += src.GetPixelBilinear((x + (sx + 0.5f) / 3f) / LookW, (y + (sy + 0.5f) / 3f) / LookH);
+                        float u = area.x + area.width * (x + (sx + 0.5f) / 3f) / LookW;
+                        float v = area.y + area.height * (y + (sy + 0.5f) / 3f) / LookH;
+                        c += src.GetPixelBilinear(u, v);
                     }
                 }
                 px[y * LookW + x] = c / 9f;
@@ -737,6 +768,10 @@ public static class ScenarioRunner
         Directory.CreateDirectory(dir);
         string file = Path.Combine(dir, name + ".png");
         if(File.Exists(file)) { File.Delete(file); }
+        // マップのカメラの範囲（画面の中の割合）を覚える（見た目の比べはそこだけを見る）
+        Camera cam = Camera.main;
+        Rect r = cam != null ? cam.rect : new Rect(0f, 0f, 1f, 1f);
+        captureRects[file] = r;
         ScreenCapture.CaptureScreenshot(file);
         return file;
     }

@@ -9,6 +9,8 @@ pattern	scenarios	reason
 Tests/Scenarios/*.txt	@self	シナリオ自身
 Assets/Scenes/*.unity	@scene	そのシーンを使うシナリオ
 Assets/Script/Debug/Editor/ScenarioRunner.cs	presentation_lens,title_newgame_continue	シナリオの実行役（代表の 2 本）
+Assets/Script/Debug/Editor/PlayFocusSwitch.cs	mapchip_test	テストの間 Unity を前に出さない（start.ps1 から。代表の 1 本）
+Assets/Script/Event/EventProcess/Editor/**	-	イベントのエディタ（Inspector・部品の表。11-29：前は下の「イベントの土台」に当たって全部を流していた）
 Assets/Script/Save/**	@all	セーブの土台
 Assets/Script/Event/EventProcess/**	@all	イベントの土台
 Assets/Script/Scene/**	@all	シーン遷移の土台
@@ -22,14 +24,22 @@ Assets/Script/Bullet/**	timpani,gameover_retry	弾
 Assets/Script/Health/**	timpani,gameover_retry	体力
 Assets/Script/Player/**	stage1_2_rescue,timpani,corridor	プレイヤー
 Assets/Script/Party/**	stage1_2_rescue,timpani,corridor	2人・相棒の一言
+Assets/Script/Gimmick/WalkArea*.cs	timpani,mapchip_beach,mapchip_staging,shosai	歩ける範囲（形の多いマップ・円のティンパニ・部屋）
 Assets/Script/Gimmick/**	shosai,corridor,timpani	仕掛け
 Assets/Script/Intaract/**	shosai,corridor,stage1_2_rescue	調べる
 Assets/Script/Item/**	shosai,stage1_2_rescue	アイテム
 Tests/Baselines/**	-	見た目の基準画像（作り直したシナリオはその場で流している）
 Assets/Data/Map/**	mapchip_beach,mapchip_tower,mapchip_staging	マップの土台・小物・部屋のテーマのデータ
+Assets/Script/Map/Look/**	mapchip_beach,mapchip_tower,mapchip_staging	マップの見た目・マップ演出の部品（11-29 に分けた）
+Assets/Script/Map/Plan/**	mapchip_beach,mapchip_tower,mapchip_staging	マップの土台（設計図）
+Assets/Script/Map/Props/**	mapchip_tower,mapchip_staging	小物の置き場・部屋のテーマ
 Assets/Script/Map/**	mapchip_test,mapchip_beach,mapchip_tower,mapchip_staging,timpani	マップの範囲・見た目
+Assets/Script/Presentation/TimeFlow.cs	mapchip_staging,presentation_gesture	時間の流れ（timeScale・音量）
+Assets/Script/Presentation/Events/TimeFlowEventAction.cs	mapchip_staging	部品「時間の流れを変える」
 Assets/Script/Presentation/**	presentation_test,presentation_save,presentation_lens,presentation_gesture,mapchip_tower,mapchip_staging	演出
 Assets/Resources/Presentation/**	presentation_test,presentation_save,presentation_lens	演出のプリセット
+Assets/Script/Camera/CameraWork.cs	mapchip_staging,presentation_lens	カメラワーク（FocusCamera の後で上書き）
+Assets/Script/Camera/CameraShot*.cs	mapchip_staging	部品「カメラワーク」・構図の目印
 Assets/Script/Camera/**	presentation_lens,op,landing_desert	カメラ・シネマ演出・字幕
 Assets/Script/StageDarkness/**	stage1_2_rescue,presentation_test	暗さ
 Assets/Script/Talk/**	op,landing_beach,stage1_2_rescue,shosai	会話の仕組み

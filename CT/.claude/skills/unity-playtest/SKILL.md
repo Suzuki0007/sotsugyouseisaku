@@ -25,6 +25,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .claude/skills/unity-playtes
   1. `start.ps1` が最初に前のウィンドウを覚え、シーンを開いたあと・再生が始まったあとに返す（`Restore-Foreground`：Alt を 1 回押してから `SetForegroundWindow`。何度か確かめる）。`end.ps1` も同じ（シーンを開き直すため）。最初に前にあったのが Unity なら何もしない（ユーザーが Unity を使っている）。
   2. ゲームビューを「Play Unfocused」にし、元が「Play Maximized」なら再生後に Unity の中で最大化する（`PlayFocusSwitch.SetUnfocused`／`MaximizeIfWas`／`Restore`。元の値は EditorPrefs）。**最大化しないと撮影の大きさが変わり、見た目の比べ（Tests/Baselines）が全部落ちた**。
   3. シナリオの実行役（`ScenarioRunner`）が始めに前のウィンドウを覚え、0.5 秒ごとに Unity が前なら返す（`PlayFocusSwitch.RememberForeground`／`KeepForeground`。撮影〔ScreenCapture〕で前に出るため）。
+  - 見た目の比べ（`expect looks`）はマップの範囲（4:3）だけを比べるので、最大化しなくても結果は同じ（11-29。最大化は撮影した画像の見やすさのため）。
   - 確かめ：Claude を前にして `mapchip_test` を流し、1 秒ごとに前のウィンドウを見て、62 回とも Claude のまま・合格（11-29）。キーは Input System にフォーカスに関係なく届く設定で送るので、Unity が後ろでもよい。**最小化はしない**（描画が止まる）。途中で止まったら `end.ps1` で設定が戻る。
 - `start.ps1 -NoInvincible`：無敵にしない（ダメージ・ゲームオーバーを確かめるとき）。
 - 再生中なら start は止まる（ユーザーがテスト中かもしれない）。前のテストの片付けが残っていても止まる → `end.ps1` を先に。

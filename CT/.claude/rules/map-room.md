@@ -99,7 +99,9 @@ paths:
 - 壊れる物は**自分を「壊れる前」に入れない**（破片のコルーチンが止まる。シーンチェックがエラー）。親に付ける。
 - 光のセットの部屋の色味：`AreaTone.SetTone` → `PresentationDirector.RefreshAreaTone`（今その範囲の中なら範囲の層を作り直す）。
 - 見本：Test_Mapchip の「演出の館」（レシピ `mapchip_staging`。書斎の西の壁 x26〜29・y40〜41 から回廊 x23〜25・y38〜140、W1/E1 y56〜64、W2/E2 y74〜86、W3/E3 y108〜124、W4/E4 y133〜140。MapBounds 66×146。**塔の中の設計図に塗り足す**ので mapchip_tower のあとに流す）。シナリオ `mapchip_staging`（43 件）。
-- シナリオの注意：1 枚絵は出た次のフレームからキーを数える → `wait until StillView.IsBusy` のあと `wait 0.5` してから `key Space`。
+- シナリオの注意：1 枚絵は出た次のフレームからキーを数える → `close still` を使う（11-29 に足した命令）。
+- `WalkArea.ActiveShapes()` はリストを使い回す（11-29。演出の館で形が約 190 になり、毎フレーム約 4KB の確保になっていた → 1.2KB/フレーム〔残りは試し用の OnGUI〕）。受け取ったリストを使い終わる前に別の WalkArea の関数を呼ばない。
+- レシピ `mapchip_staging` は自分の使う所（x≦29 かつ y≧38、または y≧52）の設計図のマスを消してから塗る＝単独で何度でも流せる。
 
 ## 注意
 - `FocusCamera`・`PlayerMapLimit`・`MapBounds`・`PlayerSceneContext` は成田さんのコード。範囲を聞く先を変える数行だけにして、コミットメッセージで説明する。

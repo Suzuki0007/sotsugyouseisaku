@@ -34,9 +34,7 @@ warp 20.5,76                             # 天井の高い部屋の入口（入�
 expect within 6 UnityEngine.Object.FindAnyObjectByType<CameraWork>() != null && UnityEngine.Object.FindAnyObjectByType<CameraWork>().IsActive
 expect within 8 UnityEngine.Camera.main.transform.position.y > 90f                  # 範囲の外（大時計の上の空）まで上がる
 capture staging_lookup
-wait until 10 StillView.IsBusy           # 1 枚絵
-wait 0.5                                 # 出た瞬間のキーは数えない
-key Space
+close still                              # 1 枚絵が出たら閉じる（出た直後のキーは捨てられるので少しあけて Space）
 expect within 8 !UnityEngine.Object.FindAnyObjectByType<CameraWork>().IsActive      # 戻る
 expect eval UnityEngine.Camera.main.transform.position.y < 88f
 # ---- E2 蒸気機関 ----
@@ -97,7 +95,7 @@ expect within 3 TimeFlow.Volume < 0.1f                     # 無音
 wait until 10 StillView.IsBusy
 wait 0.5
 capture staging_shock
-key Space
+close still
 expect within 6 TimeFlow.Volume > 0.9f
 wait until 8 !UnityEngine.Object.FindAnyObjectByType<CameraWork>().IsActive
 expect eval TimeFlow.Scale > 0.99f

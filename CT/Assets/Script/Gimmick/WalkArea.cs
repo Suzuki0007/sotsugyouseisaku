@@ -120,7 +120,7 @@ public class WalkArea : MonoBehaviour
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { all.Clear(); }
+    private static void ResetStatics() { all.Clear(); activeCache.Clear(); }
 
     //=====================================================================
     // 初期化
@@ -331,9 +331,14 @@ public class WalkArea : MonoBehaviour
     // 計算
     //=====================================================================
 
+    // 毎フレーム呼ばれる（PlayerMapLimit の LateUpdate から）ので、リストは使い回す（11-29：形が約 190 のマップで 1 フレーム約 4KB の確保になっていた）。
+    // 呼ぶ側は受け取ったリストを使い終わってから次を呼ぶ（入れ子にしない）
+    private static readonly List<Shape> activeCache = new List<Shape>();
+
     private static List<Shape> ActiveShapes()
     {
-        var list = new List<Shape>();
+        List<Shape> list = activeCache;
+        list.Clear();
         foreach(WalkArea area in all)
         {
             if(area == null || !area.isActiveAndEnabled) { continue; }

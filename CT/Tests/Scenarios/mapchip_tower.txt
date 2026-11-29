@@ -17,8 +17,8 @@ wait 1
 capture tower_machine_frost
 key E
 expect within 5 UnityEngine.GameObject.Find("Grid（塔の中）/機関室の配管（つながる）").GetComponent<ColorRestoreTarget>().Value > 0.99f   # 真鍮色が戻る
-expect within 4 UnityEngine.Object.FindAnyObjectByType<PipeFlow>().ActiveWaves >= 1          # 管を伝う光が流れる
-expect within 8 UnityEngine.Object.FindAnyObjectByType<SteamVent>() != null && UnityEngine.Object.FindAnyObjectByType<SteamVent>().Bursts >= 1   # 蒸気が噴く
+expect within 4 UnityEngine.GameObject.Find("Grid（塔の中）/機関室の配管（つながる）").GetComponent<PipeFlow>().ActiveWaves >= 1          # 管を伝う光が流れる
+expect within 8 UnityEngine.GameObject.Find("塔の中（Test_Mapchip_Tower）/小物/機関室の小物（霜 → 色が戻る）/蒸気").GetComponent<SteamVent>().Bursts >= 1   # 蒸気が噴く
 capture tower_machine_restored
 warp 47.5,36.2                           # 手前の管の下（機関室の手前のふち）
 wait 1.5

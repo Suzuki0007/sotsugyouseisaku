@@ -29,6 +29,13 @@ foreach (var n in new[]{ "高い壁（手で塗る・壁の面）", "蒸気機�
 // ---- 設計図に塗り足す（塔の中と同じ壁） ----
 var pRoom = UnityEditor.AssetDatabase.LoadAssetAtPath<PlanTile>("Assets/Images/Mapchip/設計図/設計図_部屋の床.asset");
 System.Action<int, int, int, int> Cells = (x0, x1, y0, y1) => { for (int x = x0; x <= x1; x++) for (int y = y0; y <= y1; y++) plan.plan.SetTile(new UnityEngine.Vector3Int(x, y, 0), pRoom); };
+// 演出の館が使う所（x≦29 かつ y≧38、または y≧52）の前のマスを消してから塗る＝これだけ流し直しても前の部屋が残らない
+// （塔の中の部屋はこの外：書斎 x30〜・記憶の部屋 y≦51）
+{ int erased = 0; plan.plan.CompressBounds(); var cb = plan.plan.cellBounds;
+  for (int x = cb.xMin; x < cb.xMax; x++) for (int y = cb.yMin; y < cb.yMax; y++) {
+    if (!((x <= 29 && y >= 38) || y >= 52)) continue;
+    var c = new UnityEngine.Vector3Int(x, y, 0); if (plan.plan.HasTile(c)) { plan.plan.SetTile(c, null); erased++; } }
+  Log.Append("erased old cells: ").Append(erased).Append("\n"); }
 Cells(26, 29, 40, 41);          // 書斎の西の壁を抜ける通り道
 Cells(23, 25, 38, 140);         // 回廊
 Cells(4, 21, 56, 64);  Cells(22, 22, 59, 60);    // W1 暗い部屋
