@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c178525e19e9772448bf324e53b7b015, type: 3}
+  m_Name: "\u30C6\u30FC\u30DE_\u66F8\u658E"
+  m_EditorClassIdentifier: Assembly-CSharp::RoomTheme
+  story: "\u30AB\u30A4\u30ED\u30B9\u306E\u66F8\u658E\u3002\u697D\u8B5C\u3068\u672C\u3067\u57CB\u307E\u3063\u3066\u3044\u305F\u304C\u3001\u4ECA\u306F\u672C\u68DA\u304C
+    1 \u3064\u5D29\u308C\u3066\u3044\u308B\u3002\u9589\u3058\u305F\u90E8\u5C4B\u306A\u306E\u3067\u5916\u306F\u9ED2"
+  propTheme: "\u66F8\u658E"
+  height: 2
+  toneColor: {r: 0.66, g: 0.68, b: 0.86, a: 1}
+  toneIntensity: 0.5
+  sky: {fileID: 11400000, guid: 96c1b260a1bae544abb4c2f1eb311b3b, type: 2}
+  skyMode: 2
+  fogCount: 1
+  fogStrength: 0.18
+  dust: 1
+  dustColor: {r: 0.9, g: 0.95, b: 1, a: 0.7}
+  ambient: {fileID: 0}

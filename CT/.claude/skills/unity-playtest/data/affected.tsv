@@ -25,6 +25,8 @@ Assets/Script/Party/**	stage1_2_rescue,timpani,corridor	2人・相棒の一言
 Assets/Script/Gimmick/**	shosai,corridor,timpani	仕掛け
 Assets/Script/Intaract/**	shosai,corridor,stage1_2_rescue	調べる
 Assets/Script/Item/**	shosai,stage1_2_rescue	アイテム
+Tests/Baselines/**	-	見た目の基準画像（作り直したシナリオはその場で流している）
+Assets/Data/Map/**	mapchip_beach,mapchip_tower	マップの土台・小物・部屋のテーマのデータ
 Assets/Script/Map/**	mapchip_test,mapchip_beach,mapchip_tower,timpani	マップの範囲・見た目
 Assets/Script/Presentation/**	presentation_test,presentation_save,presentation_lens,presentation_gesture,mapchip_tower	演出
 Assets/Resources/Presentation/**	presentation_test,presentation_save,presentation_lens	演出のプリセット

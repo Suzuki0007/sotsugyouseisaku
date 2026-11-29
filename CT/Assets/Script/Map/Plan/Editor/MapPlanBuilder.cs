@@ -85,6 +85,15 @@ public static class MapPlanBuilder
         return g;
     }
 
+    /// <summary> 設計図に塗った、ある意味のマスの数（マップの点検が使う） </summary>
+    public static int CountKind(MapPlan p, PlanKind kind)
+    {
+        PlanGrid g = Read(p);
+        int n = 0;
+        foreach(int k in g.kinds) { if(k == (int)kind) { n++; } }
+        return n;
+    }
+
     /// <summary> 設計図と作り方の設定の要約（変わったかを見る） </summary>
     public static int Signature(MapPlan p)
     {

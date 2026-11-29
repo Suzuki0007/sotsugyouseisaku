@@ -103,6 +103,9 @@ public class SkyView : MonoBehaviour
 
     private SkyPreset Top => eventSet ? eventPreset : (areaSet ? areaPreset : basePreset);
 
+    /// <summary> 今の空の地平線の色（窓の光を空に合わせる SkyTintLight が使う） </summary>
+    public Color HorizonColor => current.horizonColor;
+
     /// <summary> 場所の空の層があるか（確かめ用） </summary>
     public bool HasArea => areaSet;
 

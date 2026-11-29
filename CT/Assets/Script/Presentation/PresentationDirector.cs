@@ -351,6 +351,9 @@ public class PresentationDirector : MonoBehaviour
     /// <summary> 空が出ている割合（確かめ用） </summary>
     public static float SkyPresence => instance != null && instance.sky != null ? instance.sky.Presence : 0.0f;
 
+    /// <summary> 今の空の地平線の色（空がないときは白。窓の光を空に合わせるときに使う） </summary>
+    public static Color SkyHorizonColor => instance != null && instance.sky != null && instance.sky.Presence > 0.001f ? instance.sky.HorizonColor : Color.white;
+
     public static bool IsSkyBlending => instance != null && instance.sky != null && instance.sky.IsBlending;
 
     /// <summary> 空のプリセットを Inspector で変えたとき </summary>

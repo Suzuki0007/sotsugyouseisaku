@@ -34,7 +34,7 @@ System.Func<int, int, float> Hash = (x, y) => { double v = System.Math.Sin(x * 1
 var plan = MapPlanMenu.Create("Grid（浜辺と遺跡）", UnityEngine.Vector3.zero, false, false);   // 歩ける範囲は部屋の型の物を使う（下）
 UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(plan.gameObject, scene);
 plan.edgeRims = MapPlan.EdgeSides.Left;   // 西の端だけ崖（ほかの辺はカメラの範囲の端＝この先も続く）
-plan.useCrumbleTiles = false;             // 崩れの両脇は 1 段低い壁＋縁（Kabe.3 を使うのは配置の段階で）
+plan.useCrumbleTiles = true;              // 崩れの両脇は崩れの端の絵（Kabe.3。11-29 段階 9。前は 1 段低い壁＋縁）
 plan.erodePileEdge = false;               // 入り込んだ砂は下の SandBlob の形のまま
 plan.pileColor = new UnityEngine.Color(0.8f, 0.74f, 0.64f, 1f);   // 少し暗く・暖かく（暗い遺跡で床の穴に見えないように）
 const string PlanDir = "Assets/Images/Mapchip/設計図/設計図_";
@@ -54,7 +54,9 @@ RoomCells(8, 16, 14, 20);
 RoomCells(20, 35, 15, 22);
 RoomCells(17, 19, 16, 17);
 Paint(11, 14, pDoor); Paint(12, 14, pDoor);                               // 部屋 A の下の扉
-Paint(26, 15, pCrumble); Paint(27, 15, pCrumble); Paint(28, 15, pCrumble); // 部屋 B の下の辺は崩れて開いている（両脇は自動で 1 段低い）
+Paint(26, 15, pCrumble); Paint(27, 15, pCrumble); Paint(28, 15, pCrumble); // 部屋 B の下の辺は崩れて開いている（両脇は自動で崩れの端）
+// 11-29 段階 9：部屋 B の奥の扉（lx27〜28）から北の塔の中へ。砂の上を石畳が続き、マップの上の端は「つなぎ」（塔の中の歩ける範囲と重ねる）
+Paint(27, 22, pDoor); Paint(28, 22, pDoor);
 
 // ---- 石畳の道：西の入口（y8〜9）から東へ → 北へ曲がって部屋 A の扉へ。外側の辺だけ数マス欠けさせる・東の端は 1 枚はみ出して途切れる ----
 var path = new System.Collections.Generic.List<UnityEngine.Vector2Int>();
@@ -65,6 +67,8 @@ foreach (var p in path) if (!notches.Contains(p)) Paint(p.x, p.y, pPath);
 Paint(13, 9, pPath);
 // 西の端の外：試しの場所からの細い通り道（x24〜25）。一番外は「つなぎ」＝試しの場所の通り道と歩ける範囲を重ねる
 Paint(-1, 8, pPath); Paint(-1, 9, pPath); Paint(-2, 8, pExit); Paint(-2, 9, pExit);
+for (int y = 23; y <= 26; y++) { Paint(27, y, pPath); Paint(28, y, pPath); }
+Paint(27, 27, pExit); Paint(28, 27, pExit);
 
 // ---- 崩れた壁のかけら（何もない砂浜の目印）：かけらのマス＝面の段（縁はその上、影はその下に自動） ----
 var fragments = new System.Collections.Generic.List<int[]>{ new[]{ 2, 4, 22 }, new[]{ 30, 31, 9 }, new[]{ 37, 38, 18 }, new[]{ 15, 17, 25 }, new[]{ 4, 5, 15 } };
@@ -162,6 +166,19 @@ Gear("砂浜の歯車 2", gear2, OX + 27.6f, 11.4f, 0.55f, -15f, false, dim);
 Gear("砂浜の歯車 3", gear1, OX + 34.2f, 9.2f, 0.9f, 60f, false, dull);
 Gear("波打ち際の歯車", gear2, OX + 14.2f, 4.0f, 0.5f, 100f, false, dim);
 Gear("道ばたの歯車", gear1, OX + 9.8f, 10.9f, 0.4f, -35f, false, dim);
+
+// ---- 11-29 段階 9：船の板（打ち上げられた残骸）と、砂から半分出た配管（塔の機械が地下まで来ている）----
+{ System.Func<string, PropPreset> Pre = n => { var p = UnityEditor.AssetDatabase.LoadAssetAtPath<PropPreset>("Assets/Data/Map/小物/小物_" + n + ".asset"); if (p == null) throw new System.Exception("no preset " + n + "（先に mapprops_assets）"); return p; };
+  PropPlacer.Place(Pre("割れた板"), new UnityEngine.Vector2(OX + 21.5f, 6.9f), true, false, props);
+  PropPlacer.Place(Pre("割れた板"), new UnityEngine.Vector2(OX + 23.4f, 6.4f), true, false, props);
+  PropPlacer.Place(Pre("バルブの持ち手"), new UnityEngine.Vector2(OX + 37.4f, 9.4f), true, false, props);
+  var pipe = UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.Tilemaps.TileBase>("Assets/Images/Mapchip/配管（つながる）.asset");
+  var decoLayer = plan.transform.Find("飾り（手で塗る・並び順 5）").GetComponent<UnityEngine.Tilemaps.Tilemap>();
+  // 途切れ途切れに砂から出る（間は砂に埋もれている）。遺跡の奥（北の塔）の方へ向かう
+  foreach (var c in new[]{ new UnityEngine.Vector2Int(36, 10), new UnityEngine.Vector2Int(38, 10), new UnityEngine.Vector2Int(39, 10), new UnityEngine.Vector2Int(39, 11), new UnityEngine.Vector2Int(39, 13), new UnityEngine.Vector2Int(39, 14) })
+    decoLayer.SetTile(new UnityEngine.Vector3Int(OX + c.x, c.y, 0), pipe);
+  decoLayer.color = new UnityEngine.Color(0.85f, 0.8f, 0.72f, 1f);   // 砂をかぶってくすんだ色
+}
 
 // ---- A 明かり（ゆらぐ）・E 場所の色味 ----
 var look = NewGO(room.transform, "見た目（明かり・場所の色味）", UnityEngine.Vector3.zero).transform;

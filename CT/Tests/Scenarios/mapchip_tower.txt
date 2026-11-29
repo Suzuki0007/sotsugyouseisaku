@@ -1,36 +1,45 @@
-# Test_Mapchip の北「塔の中」（確かめ用 3 部屋。2026-11-29 見せ方と配置の道具 段階 4）：場所の空で外が黒・見下ろす青空・白い空間に変わる → 浜辺へ戻ると見上げる空に戻る
-# 小さい部屋（T1・T3）はカメラが部屋の真ん中に止まる・奥の壁（面 3 段）に入れない・下へ続く外壁がある
+# Test_Mapchip の北「塔の中」の見本（2026-11-29 見せ方と配置の道具 段階 9）：浜辺の遺跡の奥の扉から歩いて塔の中（機関室）へ → 外が見下ろす夕焼け
+# → 霜の付いた配管 → 調律の台座を本当の E キーで調べる → 真鍮色が戻り、管を伝う光・蒸気が動き出す → 書斎（外は黒・小さい部屋のカメラ）
+# → 記憶の部屋（白い空間）→ 手前の飾りがキャラの上で薄くなる → 浜辺へ戻ると見上げる空
 scene Test_Mapchip
 wait 1
-warp 34.5,39                             # T1（閉じた部屋）の中。床 x30〜39・y36〜42
+expect eval !UnityEditor.EditorApplication.isPaused
+warp 53.9,21.3                           # 遺跡の部屋 B の奥の扉の下（扉 x53〜55、床の一番上 y22）
+key UpArrow 4500                         # 北へ歩いて塔の中へ
+expect eval UnityEngine.Object.FindAnyObjectByType<PlayerSwitchManager>().CurrentPlayer.transform.position.y > 30.5f   # 浜辺から歩いて塔の中へ入れた
+wait 2.5
+expect eval PresentationDirector.CurrentSkyMode == SkyViewMode.LookDown
+expect eval PresentationDirector.CurrentSkyName == "Sky_夕焼け"
+expect eval UnityEngine.GameObject.Find("Grid（塔の中）/機関室の配管（つながる）").GetComponent<ColorRestoreTarget>().Value < 0.01f   # まだ霜の色
+expect eval !UnityEngine.GameObject.Find("塔の中（Test_Mapchip_Tower）/小物/機関室の小物（霜 → 色が戻る）/蒸気").activeSelf   # 蒸気はまだ止まっている（非表示。道筋つきの Find は非表示の物も見つける）
+warp 51,38.2                             # 調律の台座（51, 37）の上
+wait 1
+capture tower_machine_frost
+key E
+expect within 5 UnityEngine.GameObject.Find("Grid（塔の中）/機関室の配管（つながる）").GetComponent<ColorRestoreTarget>().Value > 0.99f   # 真鍮色が戻る
+expect within 4 UnityEngine.Object.FindAnyObjectByType<PipeFlow>().ActiveWaves >= 1          # 管を伝う光が流れる
+expect within 8 UnityEngine.Object.FindAnyObjectByType<SteamVent>() != null && UnityEngine.Object.FindAnyObjectByType<SteamVent>().Bursts >= 1   # 蒸気が噴く
+capture tower_machine_restored
+warp 47.5,36.2                           # 手前の管の下（機関室の手前のふち）
+wait 1.5
+expect eval UnityEngine.Object.FindAnyObjectByType<ForegroundDecor>().Alpha < 0.6f          # キャラが下にいると薄い
+warp 47.5,40.5
+wait 1.5
+expect eval UnityEngine.Object.FindAnyObjectByType<ForegroundDecor>().Alpha > 0.95f
+warp 36,40                               # 書斎（床 x30〜40・y37〜44）
 wait 2.5
 expect eval PresentationDirector.CurrentSkyName == "Sky_黒"
-expect eval PresentationDirector.CurrentSkyMode == SkyViewMode.LookDown
-expect eval UnityEngine.Mathf.Abs(UnityEngine.Camera.main.transform.position.x - 35f) < 0.1f   # カメラの範囲 x29.5〜40.5（画面より狭い）の真ん中に止まる
-expect eval UnityEngine.GameObject.Find("Grid（塔の中）/下へ続く外壁（自動）") != null && UnityEngine.GameObject.Find("Grid（塔の中）/下へ続く外壁（自動）").transform.childCount >= 4
-key UpArrow 3000                         # 奥の壁へ歩く（面 y43〜45・縁 y46）
-expect eval UnityEngine.Object.FindAnyObjectByType<PlayerSwitchManager>().CurrentPlayer.transform.position.y < 43.05f   # 壁の面に入らない
-capture tower_black
-warp 34.5,36.8                           # T1 の手前（手前の壁の面 y33〜35 と、その下へ続く外壁が映る）
-wait 1
-expect eval UnityEngine.Object.FindAnyObjectByType<PlayerSwitchManager>().CurrentPlayer.transform.position.y > 36.7f
-capture tower_black_front
-warp 49.5,40                             # T2（吹き抜け）
+expect eval UnityEngine.Mathf.Abs(UnityEngine.Camera.main.transform.position.x - 35.75f) < 0.1f   # カメラの範囲 x29〜42.5（画面より狭い）の真ん中
+key UpArrow 3000                         # 本棚の前まで（本棚の足元の当たり判定 y44.05〜）
+expect eval UnityEngine.Object.FindAnyObjectByType<PlayerSwitchManager>().CurrentPlayer.transform.position.y < 44.1f
+capture tower_library
+warp 52.9,44.5                           # 機関室の奥の階段（x52〜53・y43〜47）
+key UpArrow 2500                         # 記憶の部屋へ
 wait 2.5
-expect eval PresentationDirector.CurrentSkyName == "Sky_青空"
-expect eval PresentationDirector.CurrentSkyMode == SkyViewMode.LookDown
-expect eval PresentationDirector.SkyPresence > 0.95f
-capture tower_sky
-warp 49.5,36.2                           # T2 の手前（崩れた所 x50〜51 から外が見える）
-wait 1
-capture tower_sky_front
-warp 60.5,39                             # T3（記憶の部屋）
-wait 2.5
+expect eval UnityEngine.Object.FindAnyObjectByType<PlayerSwitchManager>().CurrentPlayer.transform.position.y > 47.8f
 expect eval PresentationDirector.CurrentSkyName == "Sky_白い空間"
-expect eval UnityEngine.Mathf.Abs(UnityEngine.Camera.main.transform.position.x - 60.5f) < 0.1f   # カメラの範囲 x56.5〜64.5 の真ん中
-capture tower_white
-warp 38,8.5                              # 浜辺へ（場所の空の外）
+capture tower_memory
+warp 53.9,25                             # 浜辺の石畳（塔へ続く道）
 wait 2.5
-expect eval PresentationDirector.CurrentSkyMode == SkyViewMode.LookUp   # シーンの見え方（見上げる）に戻る
-expect eval PresentationDirector.CurrentSkyName != "Sky_白い空間"
+expect eval PresentationDirector.CurrentSkyMode == SkyViewMode.LookUp   # 外に出ると見上げる空
 expect no-error

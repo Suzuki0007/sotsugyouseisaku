@@ -140,7 +140,8 @@ public class DepthPropEditor : Editor
             return;
         }
         if(undo) { Undo.RecordObject(prop, "当たり判定と境目を作り直す"); }
-        prop.footprint = MapLookMenu.AddFootprintRect(area, "歩けない 足元：" + prop.name, rect, undo);
+        // 名前に位置を入れる（同じ名前の物が 2 つ以上あると、名前で探して前の物の当たり判定を消していた。11-29）
+        prop.footprint = MapLookMenu.AddFootprintRect(area, $"歩けない 足元：{prop.name}（{rect.center.x:0.##},{rect.center.y:0.##}）", rect, undo);
         EditorUtility.SetDirty(prop);
     }
 }

@@ -83,6 +83,7 @@ public static class SceneChecker
         CheckPrompts(ctx);
         CheckDepthProps(ctx);
         CheckPresentation(ctx);
+        MapLookChecks.Check(ctx.Scene, (level, target, message) => ctx.Add(level, target, message));
     }
 
     /// <summary>
@@ -1611,6 +1612,8 @@ public static class SceneChecker
             this.scene = scene;
             this.issues = issues;
         }
+
+        public Scene Scene => scene;
 
         public List<T> Find<T>() where T : Component
         {

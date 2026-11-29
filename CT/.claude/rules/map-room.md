@@ -79,6 +79,16 @@ paths:
 
 - **つながるタイル** `ConnectTile`（11-29 段階 3、`Map/Plan/`）：上下左右の隣（自分か「つながる相手」）で絵を選ぶ。曲がりは「上と右」1 枚を反転で 4 向き（`Matrix4x4.Scale(±1, ±1)`）、縦は横を **-90 度**回す（口の位置が Haikan.3 の上の口〔x24〜38〕と合う向き。+90 だと 2px ずれる）。T 字は多い向きのまっすぐ。端は右の端・左の端（空なら右の端を反転）。`RefreshTile` で上下左右も置き直すので、**隣に置く物（バルブ）もつながるタイルにする**（普通の Tile だと置いても隣の管が置き直されない）。アセットはレシピ `mapchip_connect_tiles`（配管（つながる）・バルブ左右・手すり（つながる）、パレット -8 段）。
 - **塔の中**（11-29 段階 4）：`MapPlan.placeKind = Tower`。手前の壁の面の下が何も塗っていないマスなら、`BuildDrops` が「下へ続く外壁（自動）」（ルートの子。横に続くマスを 1 本の Tiled の SpriteRenderer、`dropRows` 段・下ほど暗く薄く `DropAlpha`、並び順 -40、Lit）。面の下の影は塗ってあるマスにだけ（宙に落とさない＝外の浜辺でも結果は同じ）。`WallStyle.tint` を壁の面・縁の層の Tilemap の色に（石は白＝変わらない）。壁の素材 `壁の素材_塔の中`（面 3 段・(0.78,0.77,0.86)）。小さい部屋のカメラは `FocusCamera` が前から範囲の真ん中に止める（コードは変えていない）。見本 `mapchip_tower`（Test_Mapchip の北 x30〜64・y31〜48。**MapBounds を 66×50 に広げる**＝mapchip_test を流し直したら mapchip_tower も）。
+- **段階 5〜9 の部品（11-29、`Docs/マップの見せ方と配置の道具のプラン.md`）**：
+  - `Map/Look/ColorRestoreTarget`（色が戻る物）：Awake で子の SpriteRenderer（DontSave の隠れた影は除く）と Tilemap の色を覚え、霜の色をかけた色から戻す。条件は 0.2 秒ごと（`GameCondition.AllMet`）か `PresentationDirector.RestoreAmount`。Start で今の状態に即座に合わせる（ロード）。戻りきったら `startWhenRestored` を表示。
+  - `Map/Look/PipeFlow`（管を伝う光）：Start で Tilemap の ConnectTile のマスを「始まりの場所」に一番近いマスから幅優先で距離を数え、マスごとに光の SpriteRenderer（再生中に作る。`Mat_Weather_Unlit`・Tilemap の並び順＋1）。LateUpdate で波（最大 8・配列で確保なし）の先からの距離で明るさ。`PipeFlowEventAction`「管に光を走らせる」。
+  - `Map/Look/ForegroundDecor`（手前の飾り・並び順 150）：置いた位置からカメラの移動×ずれの強さだけ逆へ。操作中のキャラが絵の範囲（左右 0.6・上下 1.2 広げる）に入ると薄く。**`Bounds.Expand` は大きさを足す（半分ずつ広がる）**ので 2 倍で渡す。
+  - `Map/Look/SteamVent`（蒸気）：ParticleSystem を間隔ごとに `Emit`。乱数は位置から（`GetInstanceID` は 6000.5 で使えない）。作るのは `PropPlacer.CreateSteam`（粒の絵＝床をはう霧の絵、Lit、並び順 101）。
+  - `Map/Look/SkyTintLight`（窓の光を空に合わせる）：`PresentationDirector.SkyHorizonColor`（`SkyView.HorizonColor`）へ寄せる。
+  - `Map/Props/`：`PropPreset`（小物のプリセット。`Assets/Data/Map/小物/`）・`PlacedProp`（置いた印）・`RoomTheme`（`Assets/Data/Map/テーマ/`）・`RoomThemeArea`（「テーマをかける」で子「テーマ（自動）」に AreaTone・SkyArea・霧・ちり。空欄＋シーンのままなら SkyArea を作らない。環境音は SeManager）。エディタ：`PropPlacer`（`Place`・`SaveStamp`・`PlaceStamp`・`CreateSteam`・メニュー）、`PropPaletteOverlay`（シーンビューの Overlay「小物の置き場」と `duringSceneGui` のクリック・Shift＋ドラッグ）、`RoomThemeAreaEditor.Apply`、`MapLookChecks`（`SceneChecker.CheckScene` の最後から呼ぶ・`GrayShot`）。
+  - **`DepthPropEditor.Rebuild` の足元の当たり判定の名前に位置を入れた**（11-29。同じ名前の物が 2 つ以上あると、名前で探して前の物の当たり判定を消していた＝本棚 4 つのうち 3 つに当たり判定がなかった）。
+  - 見本：Test_Mapchip の北「塔の中」（レシピ `mapchip_tower`。MapBounds 66×56・機関室 x44〜58・y35〜42／書斎 x30〜40・y37〜44／記憶の部屋 x50〜56・y48〜51、浜辺の部屋 B の奥の扉 x53〜54 から北へ）。シナリオ `mapchip_tower`（18 件）。重さ：機関室（色が戻ったあと）処理 p50 2.41ms・ドローコール 115、浜辺の外 2.52ms・56（`PerfLog` の `mapchip_tower_machine`・`mapchip_beach_outside`）。
+  - シナリオで道筋つきの `GameObject.Find("a/b/c")` は**非表示の物も見つける**（途中から Transform.Find になる）。表示を確かめるなら `.activeSelf`。
 - 波打ち際は設計図（MapPlan）が付けるので、つながるタイルにはしていない。床・砂の柄違いを混ぜるのは、柄違いの絵が届いてから。
 
 ## 注意

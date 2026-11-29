@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 998176a602b3c9e4e8b24c6b42742150, type: 3}
+  m_Name: "\u5C0F\u7269_\u624B\u524D\u306E\u7BA1"
+  m_EditorClassIdentifier: Assembly-CSharp::PropPreset
+  sprite: {fileID: -1639743554, guid: 649562a16d45ba74b8b81077589c9840, type: 3}
+  kind: 3
+  themes: "\u6A5F\u95A2\u5BA4,\u5ECA\u4E0B"
+  memo: "\u753B\u9762\u306E\u4E00\u756A\u624B\u524D\u3092\u6A2A\u5207\u308B\u7BA1\uFF08\u8996\u5DEE\u3067\u52D5\u304F\u30FB\u30AD\u30E3\u30E9\u304C\u4E0B\u306B\u6765\u308B\u3068\u8584\u304F\u306A\u308B\uFF09\u3002\u51FA\u5165\u53E3\u306E\u4E0A\u306B\u306F\u7F6E\u304B\u306A\u3044"
+  randomFlip: 1
+  scaleMin: 2.2
+  scaleMax: 2.2
+  shadeJitter: 0
+  color: {r: 0.55, g: 0.5, b: 0.45, a: 1}
+  shadow: 0
+  shadowStrength: 0.3
+  footWidth: 0.7
+  footHeight: 0.35
+  hasLight: 0
+  lightColor: {r: 1, g: 0.66, b: 0.36, a: 1}
+  lightIntensity: 0.9
+  lightRadius: 4
+  lightOffset: {x: 0, y: 0}
+  scatterSpacing: 0.6
