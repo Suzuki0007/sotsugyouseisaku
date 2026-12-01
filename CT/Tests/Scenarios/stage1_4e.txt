@@ -1,0 +1,52 @@
+# S06「水の部屋」（Stage1_4E。2026-12-01）：着く → ハーモニカの泣き声（プレイヤーにだけ聞こえる）に合わせて水たまりが震える
+# → 近づいて E → こする（E を 6 回）→ 汚れが少しずつ抜ける → 泣き止む → 「(、、、)」→ 東の管に伝わる → ロードしても洗ったまま → 通路で後ろが一度だけ光る → 西の出口で T字通路へ
+scene Stage1_4E
+save on
+wait 1
+wait until 6 !EventSequence.IsBusy
+expect eval UnityEngine.GameObject.Find("水の部屋（Stage1_4E）/物/ハーモニカの音楽生物").GetComponent<VisibleSound>().IsActive
+expect within 6 UnityEngine.GameObject.Find("水の部屋（Stage1_4E）/物/ハーモニカの音楽生物").GetComponent<VisibleSound>().PulseCount > 0   # 泣き声に合わせて水たまりが震える
+expect eval UnityEngine.GameObject.Find("水の部屋（Stage1_4E）/物/ハーモニカの音楽生物/絵").GetComponent<ColorRestoreTarget>().Value < 0.01f
+capture stage1_4e_arrive
+# ---- 近づくと泣き声が大きくなる ----
+warp 13.6,6.6                            # ハーモニカの手前（調べる範囲の少し上）
+expect within 3 UnityEngine.GameObject.Find("水の部屋（Stage1_4E）/物/ハーモニカの音楽生物").GetComponent<VisibleSound>().CurrentVolume > 0.3f
+wait 0.5
+capture stage1_4e_cry
+# ---- こする（6 回）----
+key E
+wait 1.4                                 # 寄るカメラのあとに手の動作
+key E
+wait 0.55
+key E
+wait 0.55
+expect within 2 UnityEngine.GameObject.Find("水の部屋（Stage1_4E）/物/ハーモニカの音楽生物/絵").GetComponent<ColorRestoreTarget>().Value > 0.2f   # 少しずつきれいになる
+key E
+wait 0.55
+key E
+wait 0.55
+key E
+wait 0.55
+key E
+expect within 6 GameFlags.Get(UnityEditor.AssetDatabase.LoadAssetAtPath<GameFlag>("Assets/Data/Flags/Flag_4E_Washed.asset"))
+expect within 5 !UnityEngine.GameObject.Find("水の部屋（Stage1_4E）/物/ハーモニカの音楽生物").GetComponent<VisibleSound>().IsActive   # 泣き止む
+expect within 8 DialogueManager.IsBusy
+expect talk 、、、
+capture stage1_4e_washed
+advance all
+wait until 10 !EventSequence.IsBusy
+expect eval UnityEngine.GameObject.Find("水の部屋（Stage1_4E）/物/ハーモニカの音楽生物/絵").GetComponent<ColorRestoreTarget>().Value > 0.99f
+expect eval GameFlags.Get(UnityEditor.AssetDatabase.LoadAssetAtPath<GameFlag>("Assets/Data/Flags/Flag_TC_EastPipeOn.asset"))
+# ---- ロードしても困らないか ----
+reload
+wait 2
+expect eval !UnityEngine.GameObject.Find("水の部屋（Stage1_4E）/物/ハーモニカの音楽生物").GetComponent<VisibleSound>().IsActive
+expect within 3 UnityEngine.GameObject.Find("水の部屋（Stage1_4E）/物/ハーモニカの音楽生物/絵").GetComponent<ColorRestoreTarget>().Value > 0.99f
+expect eval !UnityEngine.GameObject.Find("水の部屋（Stage1_4E）/物/ハーモニカの音楽生物/涙").activeSelf
+# ---- 去る：通路に入ると、後ろで一度だけ光る → 西の出口 ----
+warp 6.4,5.2                             # 洗い場の西の端
+key LeftArrow 700
+expect within 4 GameFlags.Get(UnityEditor.AssetDatabase.LoadAssetAtPath<GameFlag>("Assets/Data/Flags/Flag_4E_GlowSeen.asset"))
+key LeftArrow 2200
+expect within 8 UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "Stage1_4"
+expect no-error

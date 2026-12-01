@@ -29,6 +29,15 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Stage1_0.unity
     guid: 6a6803cec65958f4f8196d8a16e8feec
+  - enabled: 1
+    path: Assets/Scenes/Stage1_4W.unity
+    guid: ffd8035c462c6024a86081dc6cb5f318
+  - enabled: 1
+    path: Assets/Scenes/Stage1_4E.unity
+    guid: 54cb008e03660c34faca764c38232c7a
+  - enabled: 1
+    path: Assets/Scenes/Stage2_Rest.unity
+    guid: 30b6b7b87f4071d4381df93610bcd9e3
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}

@@ -30,6 +30,14 @@ Assets/Script/Intaract/**	shosai,corridor,stage1_2_rescue	調べる
 Assets/Script/Item/**	shosai,stage1_2_rescue	アイテム
 Tests/Baselines/**	-	見た目の基準画像（作り直したシナリオはその場で流している）
 Assets/Data/Map/**	mapchip_beach,mapchip_tower,mapchip_staging	マップの土台・小物・部屋のテーマのデータ
+Assets/Script/Event/Actions/CharacterVisibleEventAction.cs	stage2_rest	キャラを隠す・見せる（眠るノア）
+Assets/Script/Map/Look/PulseFx.cs	stage1_4e,stage2_rest	小さな揺れの土台（水面の輪・物の震え）
+Assets/Script/Map/Look/VisibleSound.cs	stage1_4e	音の見える揺れ（ハーモニカの泣き声）
+Assets/Script/Map/Look/VibrateEventAction.cs	stage2_rest	揺れで知らせる（目を覚ます）
+Assets/Script/Presentation/HearingFilter.cs	stage2_rest	聞こえ方（こもる・澄む）
+Assets/Script/Presentation/Events/HearingEventAction.cs	stage2_rest	聞こえ方を変える
+Assets/Script/Gimmick/CollectSlotsView.cs	stage1_4w	集める物の枠
+Assets/Script/Map/Plan/Editor/MapchipSceneBuilder.cs	stage1_4w	マップチップのシーンの型（エディタ。作ったシーンの代表 1 本）
 Assets/Script/Map/Look/FarScenery.cs	sound_depth	遠くの景色（音と奥行きの見本）
 Assets/Script/Map/Look/Vista.cs	sound_depth	見晴らし（音と奥行きの見本）
 Assets/Script/Map/Look/**	mapchip_beach,mapchip_tower,mapchip_staging,sound_depth	マップの見た目・マップ演出の部品（11-29 に分けた）

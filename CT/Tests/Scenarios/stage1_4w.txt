@@ -1,0 +1,71 @@
+# S05「止まった歌の部屋」（Stage1_4W。2026-12-01）：着く → シグルがついてきて壁にもたれる・「、、お前がやれ。」→ 狭い通路を歩いて抜けると見晴らし（1 度だけ引く）
+# → 音楽生物を E で調べる（部品が足りない＝枠が出る）→ 部品 3 つを E で拾う → 長押しではめる → 色が戻る・歌う・曲がそろう・管が光る・シグルが出ていく → ロードしても直ったまま → 東の出口で T字通路へ
+scene Stage1_4W
+save on
+wait 1
+expect within 6 DialogueManager.IsBusy
+expect talk お前がやれ
+advance all
+wait until 8 !EventSequence.IsBusy
+expect eval GameFlags.Get(UnityEditor.AssetDatabase.LoadAssetAtPath<GameFlag>("Assets/Data/Flags/Flag_4W_Entered.asset"))
+expect eval UnityEngine.GameObject.Find("止まった歌の部屋（Stage1_4W）/物/シグル（NPC。入口の壁にもたれる）").activeSelf   # 道筋つきの Find は非表示も見つけるので activeSelf で見る
+expect eval PresentationDirector.RestoreAmount < 0.01f
+expect within 5 BgmManager.Instance.CurrentEffect.pitchWobbleCents > 10f      # 音程がずれている
+# ---- 狭い通路を抜ける → 見晴らし ----
+key LeftArrow 2200
+expect within 5 UnityEngine.Object.FindAnyObjectByType<Vista>().Seen
+wait until 15 !EventSequence.IsBusy
+capture stage1_4w_vista
+# ---- 音楽生物を調べる（部品が足りない） ----
+warp 8.5,6.55                           # 台座の前（調べる範囲の少し上）
+wait 0.5
+key E
+expect within 4 GameFlags.Get(UnityEditor.AssetDatabase.LoadAssetAtPath<GameFlag>("Assets/Data/Flags/Flag_4W_NeedParts.asset"))
+expect within 3 UnityEngine.Object.FindAnyObjectByType<CollectSlotsView>().IsShown
+wait until 5 !EventSequence.IsBusy
+# ---- 部品 3 つ ----
+warp 4.6,10.05                           # 本棚の前
+wait 0.5
+key E
+expect within 3 UnityEngine.Object.FindAnyObjectByType<CollectSlotsView>().FilledCount == 1
+wait until 4 !EventSequence.IsBusy
+warp 12.8,5.35                           # がれきの前
+wait 0.5
+key E
+expect within 3 UnityEngine.Object.FindAnyObjectByType<CollectSlotsView>().FilledCount == 2
+wait until 4 !EventSequence.IsBusy
+warp 12.4,10.85                          # 管のそば（奥の右）
+wait 0.5
+key E
+expect within 3 UnityEngine.Object.FindAnyObjectByType<CollectSlotsView>().FilledCount == 3
+wait until 4 !EventSequence.IsBusy
+capture stage1_4w_parts
+# ---- はめる（長押し）→ 調律 ----
+warp 8.5,6.55
+wait 0.5
+key E
+wait 1.4                                 # 寄るカメラのあとに手の動作が始まる
+key E 3200
+expect within 8 GameFlags.Get(UnityEditor.AssetDatabase.LoadAssetAtPath<GameFlag>("Assets/Data/Flags/Flag_4W_Fixed.asset"))
+expect within 6 UnityEngine.Object.FindAnyObjectByType<WorldSong>().IsSinging
+expect within 8 PresentationDirector.RestoreAmount > 0.99f
+expect within 8 BgmManager.Instance.CurrentEffect.pitchWobbleCents < 1f       # 曲がそろう
+wait 2
+capture stage1_4w_fixed
+wait until 25 !EventSequence.IsBusy
+expect flag Flag_4W_SigleLeft on
+expect flag Flag_TC_WestPipeOn on
+expect eval UnityEngine.AudioListener.volume > 0.99f
+# ---- ロードしても困らないか ----
+reload
+wait 2
+expect eval PresentationDirector.RestoreAmount > 0.99f
+expect within 4 UnityEngine.Object.FindAnyObjectByType<WorldSong>().IsSinging
+expect eval UnityEngine.GameObject.Find("止まった歌の部屋（Stage1_4W）/物/台座（音楽生物）/音楽生物/直った姿").activeSelf
+expect eval !UnityEngine.GameObject.Find("止まった歌の部屋（Stage1_4W）/物/シグル（NPC。入口の壁にもたれる）").activeSelf
+expect eval !UnityEngine.Object.FindAnyObjectByType<CollectSlotsView>().IsShown
+# ---- 東の出口 → T字通路 ----
+warp 19.4,6.2                            # 通路の東の端の手前
+key RightArrow 2000
+expect within 8 UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "Stage1_4"   # wait scene は Stage1_4W にも当たるので名前で見る
+expect no-error

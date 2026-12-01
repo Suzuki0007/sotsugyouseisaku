@@ -1,0 +1,36 @@
+# S16「休む部屋と作業場」（Stage2_Rest。2026-12-01）：暗転から眠るノア（立ち姿は隠す）→ 遠くの足音・銃声（ノアは起きない）
+# → 水差し・ランプ・ちりが震えて目を覚ます → 音がこもる → ロードしてもこもったまま → 扉を調べる → 1 枚絵・無音・喪失 → ひとりでに歩き去る → 暗転のまま止まる（ロードしても）
+scene Stage2_Rest
+save on
+wait 1
+expect eval !PlayerSwitchManager.Instance.Noah.GetComponentInChildren<UnityEngine.SpriteRenderer>().enabled   # 眠っている間は立ち姿を隠す
+wait 3
+capture stage2_rest_sleep
+expect within 20 GameFlags.Get(UnityEditor.AssetDatabase.LoadAssetAtPath<GameFlag>("Assets/Data/Flags/Flag_2R_Woke.asset"))
+expect eval PulseFx.RingsSpawned >= 4                           # 揺れで水差しの水面に輪（4 回）
+expect eval HearingFilter.Cutoff < 2000f                         # 音がこもる（ノアの耳）
+wait until 15 !EventSequence.IsBusy
+expect eval PlayerSwitchManager.Instance.Noah.GetComponentInChildren<UnityEngine.SpriteRenderer>().enabled
+expect eval GameFlags.Get(UnityEditor.AssetDatabase.LoadAssetAtPath<GameFlag>("Assets/Data/Flags/Flag_2R_Woke.asset"))
+expect eval UnityEngine.GameObject.Find("眠るノア（起きるまで）") == null   # 眠る絵は消えた（非表示は名前だけの Find で見つからない）
+capture stage2_rest_woke
+# ---- 起きたあとにロード：こもったまま・眠るノアは消えたまま ----
+autosave
+reload
+wait 2
+expect within 4 HearingFilter.Cutoff < 2000f
+expect eval PlayerSwitchManager.Instance.Noah.GetComponentInChildren<UnityEngine.SpriteRenderer>().enabled
+# ---- 扉を調べる → 1 枚絵 → 歩き去る → 暗転 ----
+warp 13.9,6.1                            # 廊下の突き当たり（扉の前）
+wait 0.5
+key E
+wait 2.5
+capture stage2_rest_still
+expect within 20 GameFlags.Get(UnityEditor.AssetDatabase.LoadAssetAtPath<GameFlag>("Assets/Data/Flags/Flag_2R_Done.asset"))
+expect eval PlayerSwitchManager.Instance.Noah.transform.position.x < 10f   # ひとりでに歩き去った（カメラは扉の前に残った）
+expect eval EventSequence.IsBusy                                          # 暗転のまま止まっている
+# ---- 見たあとにロード：暗転のまま止まる ----
+reload
+wait 2
+expect within 4 EventSequence.IsBusy
+expect no-error

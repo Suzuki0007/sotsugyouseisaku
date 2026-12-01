@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8fde97924fec5fc4193d96c21f0440c3, type: 3}
+  m_Name: Flag_4W_Part3
+  m_EditorClassIdentifier: Assembly-CSharp::GameFlag
+  id: Flag_4W_Part3
+  memo: "\u6B62\u307E\u3063\u305F\u6B4C\u306E\u90E8\u5C4B\uFF1A\u90E8\u54C1 3\uFF08\u7BA1\u306E\u305D\u3070\u306E\u9418\u306E\u820C\uFF09\u3092\u62FE\u3063\u305F"
+  saved: 1

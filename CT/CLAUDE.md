@@ -10,7 +10,7 @@
 ## 進み具合（詳しくは `Docs/進み具合.md`。段階が進んだら両方を直す）
 - 完了：敵の仕組み（`rules/enemy.md`）／ティンパニ部屋 Stage_1_Boss（`rules/timpani.md`）／演出の基盤（`rules/presentation.md`）／見た目 A（11/27 打ち合わせ。`Docs/見た目A_レンズと字幕のプラン.md`）／マップの見せ方と配置の道具（11-29、10 段階。`Docs/マップの見せ方と配置の道具のプラン.md`・手順書 `Docs/マップチップの置き方.md`）／マップ演出（11-29、カメラ・動く物・光のできごと・回想。`Docs/マップ演出のプラン.md`・手順書 `Docs/マップ演出の作り方.md`・`rules/map-room.md`）／音と字幕と奥行き（11-29、調律で曲がそろう・その場で歌う・話し方・見晴らしと遠くの景色・いない人の跡。`Docs/音と字幕と奥行きのプラン.md`。Stage1_2 のシーンへの話し方だけ未）
 - 進行中：謎解き・2人の仕掛け（頼まれた範囲まで完了。`rules/gimmick-party.md`）／マップの見た目（段階 7 はユーザーの判断待ち。`rules/map-room.md`）／性能（次は ④ 重い所だけ直す。`rules/performance.md`）
-- 仮組み（仮素材で動く）：上陸 Stage1_0〜1_2・書斎 Stage1_3・T字通路 Stage1_4（`rules/scenes.md`）
+- 仮組み（仮素材で動く）：上陸 Stage1_0〜1_2・書斎 Stage1_3・T字通路 Stage1_4・**左右の部屋 Stage1_4W（S05 止まった歌の部屋）・Stage1_4E（S06 水の部屋）・Stage2_Rest（S16 休む部屋。どこからもつながっていない）**（12-01、マップチップ。`rules/scenes.md`・`Docs/シーン制作プラン_S05_S06_S16.md`）
 - 未着手：⑦ 古い仕組みの整理。シナリオのシーン分け（38 シーン）は `Docs/シーン分け_願いの塔と壊れた調律師.md`
 - 段階で進める大きな作業は、**1段階ずつ終わったら報告とコミットメッセージを渡す**。
 
@@ -95,7 +95,7 @@
 
 ## シーン・フォルダ
 
-- **ゲームで使うシーンは `Title` → `Stage1_0`（砂浜。はじめからは海の上の小舟の `Start_Boat` で OP・手紙 → 上陸 → 奥の振動）→ `Stage1_1`（塔のスチル → 怪物から逃げて塔へ） → `Stage1_2` → `Stage1_3`（書斎。11-20〜）→ `Stage1_4`（T字通路。11-20〜。左右の部屋・扉を開ける大なぞはまだない）、`Stage_1_Boss`（ティンパニ部屋。2026-11-19 に `Stage_1_3` から名前が変わった。セーブの ID などは `Stage_1_3_〇〇` のまま。**合流をボスの前に移したので、今はどこからもつながっていない**）、`SceneGameOver`**（Build Settings もこの8つ）。`Stage1`、`Stage2`、`SampleScene`、`kari_*` はファイルだけ残っている。`Test_Mapchip`（2026-11-25）はマップチップの見え方を試すシーン、`Test_Presentation`（2026-11-26）は演出を試すシーン（どちらも Build Settings に入れない。`rules/scenes.md`）。
+- **ゲームで使うシーンは `Title` → `Stage1_0`（砂浜。はじめからは海の上の小舟の `Start_Boat` で OP・手紙 → 上陸 → 奥の振動）→ `Stage1_1`（塔のスチル → 怪物から逃げて塔へ） → `Stage1_2` → `Stage1_3`（書斎。11-20〜）→ `Stage1_4`（T字通路。11-20〜。扉を開ける大なぞはまだない）⇔ 西 `Stage1_4W`・東 `Stage1_4E`（左右の部屋。12-01〜、マップチップ）、`Stage2_Rest`（S16 休む部屋。12-01〜。どこからもつながっていない）、`Stage_1_Boss`（ティンパニ部屋。2026-11-19 に `Stage_1_3` から名前が変わった。セーブの ID などは `Stage_1_3_〇〇` のまま。**合流をボスの前に移したので、今はどこからもつながっていない**）、`SceneGameOver`**（Build Settings はこれに左右の部屋 2 つと Stage2_Rest を足した 11）。`Stage1`、`Stage2`、`SampleScene`、`kari_*` はファイルだけ残っている。`Test_Mapchip`（2026-11-25）はマップチップの見え方を試すシーン、`Test_Presentation`（2026-11-26）は演出を試すシーン（どちらも Build Settings に入れない。`rules/scenes.md`）。
 - スクリプトは `Assets/Script/<機能>/`、エディタ拡張は各機能の `Editor/`。asmdef はない。書き方は `.claude/rules/coding-style.md`。
 
 ## 文書
@@ -110,6 +110,6 @@
 - 共有用（Claude Docs）：プランナー向け作業手順書 https://claude.ai/artifact/HawxoKhE7Pz73WdbUbxwt4 、引き継ぎ資料 https://claude.ai/artifact/MZz5A9WgmQNB8owyj3yxeW 。**Markdown と自動で同期はしない**ので、Markdown を大きく直したら共有用にも反映する（頼まれたとき）。
 
 ## 問題点の要約（高い物 3 つまで。全部は `Docs/code-map.md` の「4. 問題点」）
-- T字通路（Stage1_4）の先（左右の部屋・扉を開ける大なぞ・合流）がないので、`Stage_1_Boss` へ進めない。合流のフラグ `Flag_Sigle_Joined` を立てる場面もない（**1-3・1-4 を直接再生してシグルがついてこないのは不具合ではない**。2人で確かめるときは `event.ps1 -Flag Flag_Sigle_Joined -Value 1`）。
+- T字通路（Stage1_4）の先（扉を開ける大なぞ・合流。左右の部屋は 12-01 にできた）がないので、`Stage_1_Boss` へ進めない。合流のフラグ `Flag_Sigle_Joined` を立てる場面もない（**1-3・1-4 を直接再生してシグルがついてこないのは不具合ではない**。2人で確かめるときは `event.ps1 -Flag Flag_Sigle_Joined -Value 1`）。
 - ゲームオーバーのリトライは「シーンに着いた位置」から。入口に戻れなくなるイベントのあとで倒れる場面を作ると進めなくなるおそれ。
 - **`Behavior/Enemy/AbcdefuckAction.cs` に不適切な語**（未使用。提出前に削除推奨）。

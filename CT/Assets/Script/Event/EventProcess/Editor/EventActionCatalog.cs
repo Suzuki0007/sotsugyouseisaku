@@ -47,6 +47,8 @@ public static class EventActionCatalog
         { "LightRigEventAction",       ("会話・演出", "光のセットを切り替える") },
         { "CameraShotEventAction",     ("会話・演出", "カメラワーク") },
         { "TimeFlowEventAction",       ("会話・演出", "時間の流れを変える") },
+        { "HearingEventAction",        ("会話・演出", "聞こえ方を変える") },
+        { "VibrateEventAction",        ("会話・演出", "揺れで知らせる") },
         { "MapMoverEventAction",       ("物・キャラ", "動く物を動かす") },
         { "MapBreakEventAction",       ("物・キャラ", "壊す") },
         { "ScreenFrameEventAction",    ("会話・演出", "いつもの画面の縁") },

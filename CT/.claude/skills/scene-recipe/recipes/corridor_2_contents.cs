@@ -143,12 +143,13 @@ foreach (var v in new[]{ new object[]{ "西", 600f, W, "F1_TC_PipeWest0", "F1_TC
 { var g = NewGO(objs, "南の出口（書斎へ戻る）", P(1080, 1428)); var s = Seq("南の出口：書斎へ", true);
   var a = s.AddComponent<SceneChangeEventAction>(); SetProp(a, "sceneName", "Stage1_3"); SetProp(a, "spawnPointId", "FromStage1_4");
   Inter(g, "TC_ExitSouth", 1, new[]{ new object[]{ "いつでも", s, null } }, null); Range(g, 1080, 1428, 180, 25); }
-// 西・東：部屋はまだない（受け口だけ）。E3 のあとだけ。部屋ができたら、この流れの一言を消して部品「シーンを移る」（行き先の部屋の入口 ID）を足す。戻りの出現位置は FromWestRoom／FromEastRoom
-foreach (var v in new[]{ new object[]{ "西", 240f }, new object[]{ "東", 1920f } }) {
-  string side = (string)v[0]; float x = (float)v[1];
-  var g = NewGO(objs, side + "の出口（" + side + "の部屋はまだない：受け口）", P(x, 360));
-  var s = Seq(side + "の出口：まだ部屋がない（仮）", false); Bark(s, 2, "(この先の部屋は、まだ、、：仮)", 1.8f);
-  Inter(g, "TC_Exit" + side, 1, new[]{ new object[]{ "E3 のあと（仮：部屋ができたらシーンを移る）", s, new[]{ new object[]{ Done, true } } } }, null);
+// 西・東：左右の部屋へ（12-01：S05 止まった歌の部屋 Stage1_4W・S06 水の部屋 Stage1_4E。マップチップのシーン）。E3 のあとだけ。戻りの出現位置は FromWestRoom／FromEastRoom
+foreach (var v in new[]{ new object[]{ "西", 240f, "Stage1_4W" }, new object[]{ "東", 1920f, "Stage1_4E" } }) {
+  string side = (string)v[0]; float x = (float)v[1]; string to = (string)v[2];
+  var g = NewGO(objs, side + "の出口（" + side + "の部屋 " + to + " へ）", P(x, 360));
+  var s = Seq(side + "の出口：" + to + " へ", true);
+  var a = s.AddComponent<SceneChangeEventAction>(); SetProp(a, "sceneName", to); SetProp(a, "spawnPointId", to + "_Entrance");
+  Inter(g, "TC_Exit" + side, 1, new[]{ new object[]{ "E3 のあと", s, new[]{ new object[]{ Done, true } } } }, null);
   Range(g, x, 360, 120, 180); }
 
 UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);

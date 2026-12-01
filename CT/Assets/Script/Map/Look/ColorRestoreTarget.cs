@@ -27,6 +27,7 @@ public class ColorRestoreTarget : MonoBehaviour
     {
         [InspectorName("条件（フラグ・仕掛け）")] Condition = 0,
         [InspectorName("色の戻り具合（演出）")] RestoreAmount = 1,
+        [InspectorName("演出の数値（回数で少しずつ）")] Value = 2,
     }
 
     //=====================================================================
@@ -44,6 +45,14 @@ public class ColorRestoreTarget : MonoBehaviour
     [SerializeField, Label("戻り具合のしきい値", 0.0f, 1.0f)]
     [Tooltip("「色の戻り具合」がこの値以上で戻る")]
     private float threshold = 0.5f;
+
+    [SerializeField, Label("演出の数値の名前")]
+    [Tooltip("きっかけが「演出の数値」のとき：この名前の数値（手の動作の回数など）を「いっぱいの値」で割った割合だけ戻る＝こするたびに少しずつきれいになる")]
+    private string valueName = "";
+
+    [SerializeField, Label("いっぱいの値", 0.01f, 100.0f)]
+    [Tooltip("演出の数値がこの値で戻りきる（手の動作の回数なら回数）")]
+    private float valueMax = 1.0f;
 
     [SerializeField, Label("霜の色")]
     [Tooltip("戻る前にかける色（絵の色にかける。冷たい灰色にすると、真鍮がくすんだ鉄のように見える）")]
@@ -63,7 +72,6 @@ public class ColorRestoreTarget : MonoBehaviour
     private readonly List<Color> tilemapColors = new List<Color>();
     private float value;          // 0＝霜、1＝戻った
     private float checkTimer;
-    private bool target;
     private bool objectsOn;
 
     /// <summary> 今の戻り具合（0〜1。確かめ用） </summary>
@@ -86,18 +94,27 @@ public class ColorRestoreTarget : MonoBehaviour
 
     private void Start()
     {
-        target = Wanted();
-        value = target ? 1.0f : 0.0f;
+        goalValue = Goal();
+        value = goalValue;
         ApplyColors();
-        SetObjects(target);
+        SetObjects(value >= 0.999f);
+    }
+
+    private float goalValue;
+
+    /// <summary> 目標の戻り具合（条件・色の戻り具合は 0 か 1、演出の数値は割合） </summary>
+    private float Goal()
+    {
+        if(source == Source.Value) { return string.IsNullOrEmpty(valueName) ? 0.0f : Mathf.Clamp01(PresentationValues.Get(valueName) / Mathf.Max(0.01f, valueMax)); }
+        return Wanted() ? 1.0f : 0.0f;
     }
 
     private void LateUpdate()
     {
         checkTimer -= Time.deltaTime;
-        if(checkTimer <= 0.0f) { checkTimer = 0.2f; target = Wanted(); }
+        if(checkTimer <= 0.0f) { checkTimer = 0.2f; goalValue = Goal(); }
 
-        float goal = target ? 1.0f : 0.0f;
+        float goal = goalValue;
         if(!Mathf.Approximately(value, goal))
         {
             value = Mathf.MoveTowards(value, goal, seconds <= 0.0001f ? 1.0f : Time.deltaTime / seconds);

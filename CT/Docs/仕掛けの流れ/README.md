@@ -12,6 +12,9 @@ Tools > 手順書 > 仕掛けの流れ図を作り直す（`FlowMap.Build()`）�
 | [Stage1_4](Stage1_4.md) | 22 | 0 |
 | [Stage_1_Boss](Stage_1_Boss.md) | 7 | 0 |
 | [Stage1_0](Stage1_0.md) | 10 | 0 |
+| [Stage1_4W](Stage1_4W.md) | 18 | 0 |
+| [Stage1_4E](Stage1_4E.md) | 8 | 0 |
+| [Stage2_Rest](Stage2_Rest.md) | 5 | 0 |
 
 ## 注意（全部）
 - なし
