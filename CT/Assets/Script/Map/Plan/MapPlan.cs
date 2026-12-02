@@ -57,7 +57,22 @@ public class MapPlan : MonoBehaviour
     [Tooltip("床の上に砂や雪を積もらせる所を塗る Tilemap（パレット「設計図」の「積もる物」）")]
     public Tilemap pilePlan;
 
+    [Label("設計図：飾りの層")]
+    [Tooltip("飾りの筆（散らかり・水たまりなど）を塗る Tilemap。シーンの作業台の「塗る」で塗ると自動で作る")]
+    public Tilemap decorPlan;
+
+    [Label("見た目の決まり")]
+    [Tooltip("意味ごとの絵（壁・床の柄違い・水・影）と水の足音をまとめた物（Assets/Data/Map/見た目の決まり/）。空なら下の「使う絵」の欄を使う")]
+    public MapLookRules lookRules;
+
+    [HideInInspector] public int decorSeed;
+
     [Header("作る層（自動。手で塗らない）")]
+
+    [Label("水")]
+    [Tooltip("水のマスに重ねる層（自動。なければ作る）")]
+    public Tilemap waterLayer;
+
 
     [Label("海と砂")]        public Tilemap baseLayer;
     [Label("床")]            public Tilemap floorLayer;
@@ -168,6 +183,7 @@ public class MapPlan : MonoBehaviour
         if(!Application.isPlaying) { return; }
         HidePlan(plan);
         HidePlan(pilePlan);
+        HidePlan(decorPlan);
     }
 
     private static void HidePlan(Tilemap tm)

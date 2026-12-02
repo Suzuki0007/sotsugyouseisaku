@@ -108,6 +108,22 @@ paths:
 - `Map/Plan/Editor/MapchipSceneBuilder`（Tools > マップ > マップチップのシーンを作る（塔の中）・`Create(path, id, 名前, w, h)`／`BuildAndSave(result)`）。部屋の型の WalkArea を設計図の `walkArea` に渡す（仮の四角は消す）。出現位置は `<ID>_Entrance`。同じ名前のシーンがあれば中身だけ作り直す（設計図の Grid は残す）。
 - `Map/Look/PulseFx`（自動。水面の輪＝実行中に作る 64px の輪を横長に広げる・物の震え＝localPosition を戻す。確保なし〔輪は使い回し〕）・`VisibleSound`「音の見える揺れ」・`VibrateEventAction`「揺れで知らせる」。`ColorRestoreTarget` のきっかけに「演出の数値」（`Source.Value`＝番号 2）。`Gimmick/CollectSlotsView`「集める物の枠」（Screen Space Overlay・並び順 20・カメラの pixelRect の下の真ん中）。`Event/Actions/CharacterVisibleEventAction`「キャラを隠す・見せる」。
 
+## シーンの作業台（12-02〜、`Docs/プランナーがシーンを作る道具のプラン.md`・手順書 `Docs/シーンの作業台の使い方.md`）
+- **段階 1（完了）**：`SceneWorkbenchWindow`（Tools > シーンの作業台）・`PlanRoom`（設計図の子「部屋の形」）・`ExitLink`（出口の印）・`FlagQuickTools`（フラグの「＋」）。
+- **段階 2（完了）**：「塗る」タブ（`SceneWorkbenchWindow.Paint.cs`）・`MapLookRules`（見た目の決まり）・意味「水」「穴」（`PlanKind` 9・10）・`DecorBrush`／`DecorScatter`（飾りの筆と撒く）。アセットはレシピ `workbench_2_assets`。
+- **段階 3（完了）**：「場面」タブ（`SceneWorkbenchWindow.Moment.cs`）・場面 `SceneMoment`・ひな形 `SceneMomentTemplates`・点検 `MomentChecks`（仕組みは `rules/event-item-flag-talk.md`）。プランの E7「外れたら戻す」は、**GimmickReaction は「一度満たしたらずっと」がオフなら前から戻していた**ので作らず、「同じ物を 2 つの GimmickReaction が切り替える」の点検にした。次は段階 4（台本から場面・条件で選ぶ会話）。
+- **作業台の確かめで作るテスト用のシーンは `Assets/__WorkbenchTest/` に**（`Assets/__ClaudeTest/` はテストシナリオの片付けで消える）。Build Settings から外して `SaveAssets()`、`Flag_WB_*` のフラグも消す。
+  - 水・穴は `MapPlanBuilder.Read` で**まわりの意味を引き継ぐ**（部屋の中に塗っても壁ができない）。見た目は水＝「水（自動）」の層（並び順 2）、穴＝床なし＋上の縁の下に壁の面。歩ける範囲は穴だけ除く。
+  - 部屋の形の `Repaint` は、手で塗った意味（水・穴など）を上書きしない（空・扉・部屋の床のマスだけ塗る）。
+  - `WalkArea.Contains`・`SceneFootstep.At` はエディタ（再生していない）では古い形・空のことがある → 確かめは歩ける範囲の子の四角を見るか、再生して。
+  - 撒く量の目安：12×9 の部屋に散らかり 0.15 で 15 前後。0.35 だとシーンチェックの「1 画面に小物が多い」（24）を超えた。
+- 部屋の形は**自分が塗ったマス（`Painted`）だけ**を消して塗り直す（手で塗ったマスは残す）。扉は空いているマスだけ（隣の部屋の床の上には塗らない）。
+- 辺を引っぱるとくっついた部屋を連鎖でずらす（`MoveAttached`）。真ん中の取っ手で動かすときはずらさない（離すため）。
+- `Rebuild` はマップの範囲（MapBounds の絵の大きさ）と Room の「カメラの範囲」を、塗ったマス全体＋左右 2・上 壁の段＋2・下 下へ続く外壁＋壁の段＋1 に合わせる。
+- 出口の中身は前と同じ（ItemInteraction のエリアに入ったとき → SceneChangeEventAction）。**SceneChange（成田さん）は変えていない**。戻ってきたときの出現位置の ID は `<シーン>_<出口 ID>`、位置は扉の内側 2 マス（南の扉は 2.4、横の扉は +0.2 上）。
+- `LinkBothWays` は向こうのシーンを重ねて開いて保存する（作業台はユーザーに確かめてから）。テストで使うときは `Assets/__ClaudeTest/` に作り、Build Settings から外して `AssetDatabase.SaveAssets()` まで（しないと EditorBuildSettings.asset に残る）。
+- GameFlag の欄の描き方（`GameFlagQuickDrawer`）の中で `EditorGUI.PropertyField` を呼ぶと自分がまた呼ばれる → `ObjectField` で描く。
+
 ## 部屋と廊下の大きさ（12-01 ユーザーの指示「部屋や廊下が大きすぎる傾向があるので気を付けて」）
 - 画面に映るのは約 **14×11 マス**（縦 10.8 マス・4:3）。**ふつうの部屋は画面に収まる大きさ（10〜12×7〜9 マス）**を基本にし、それより大きくするのは「広さそのもの」が見せ場の所だけ（見晴らし・吹き抜けなど）。
 - **廊下・通路は短く**（つなぎの通路は 3〜6 マス。幅 2）。長い通路は、その間に何かが起きる（揺れ・光・会話）ときだけ。

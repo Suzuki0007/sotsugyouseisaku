@@ -22,6 +22,8 @@ public enum PlanKind
     [InspectorName("壁のかけら")]     Fragment = 6,
     [InspectorName("つなぎ（ほかの範囲へ続く床）")] Exit = 7,
     [InspectorName("積もる物（砂・雪）")] Pile = 8,
+    [InspectorName("水（浅い・歩ける・足音が変わる）")] Water = 9,
+    [InspectorName("穴（床がない・歩けない）")] Hole = 10,
 }
 
 /// <summary>

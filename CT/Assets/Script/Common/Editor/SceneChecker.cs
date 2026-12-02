@@ -84,6 +84,7 @@ public static class SceneChecker
         CheckDepthProps(ctx);
         CheckPresentation(ctx);
         MapLookChecks.Check(ctx.Scene, (level, target, message) => ctx.Add(level, target, message));
+        MomentChecks.Check(ctx.Scene, (level, target, message) => ctx.Add(level, target, message));
     }
 
     /// <summary>
@@ -1094,6 +1095,8 @@ public static class SceneChecker
         {
             // DialogueEventAction から呼ぶための Dialogue は、調べる範囲がなくてよい
             if(target is Dialogue && (target.GetComponent<EventAction>() != null || usedByEvent.Contains(target))) { continue; }
+            // 場面は、きっかけが「範囲に入る／調べる」のときだけ範囲が要る（MomentChecks が見る）
+            if(target is SceneMoment) { continue; }
 
             if(!HasTrigger(target.gameObject))
             {

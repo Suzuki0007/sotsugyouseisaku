@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ee351bbb930790d4f8a4f23d5b7b302c, type: 3}
+  m_Name: "\u98FE\u308A\u306E\u7B46_\u6C34\u305F\u307E\u308A"
+  m_EditorClassIdentifier: Assembly-CSharp::DecorBrush
+  displayName: "\u6C34\u305F\u307E\u308A"
+  color: {r: 0.3, g: 0.7, b: 1, a: 0.35}
+  sprite: {fileID: 21300000, guid: a68b2463a0aeb5a4692b0db00dd205a1, type: 3}
+  props:
+  - preset: {fileID: 11400000, guid: 81f837e58c7ad1643971db71a0516b3a, type: 2}
+    weight: 1
+  density: 0.12
+  where: 0
+  avoid: 1
+  jitter: 0.35

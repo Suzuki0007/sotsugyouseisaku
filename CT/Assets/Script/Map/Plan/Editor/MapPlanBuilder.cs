@@ -31,6 +31,11 @@ public static class MapPlanBuilder
         public int x0, y0, w, h;
         public int[] kinds;
         public bool[] pile;
+        public bool[] water;   // 水（下の意味は、まわりの意味を引き継ぐ）
+        public bool[] hole;    // 穴（同じ）
+
+        public bool Water(int x, int y) { x -= x0; y -= y0; return x >= 0 && y >= 0 && x < w && y < h && water[x + y * w]; }
+        public bool Hole(int x, int y)  { x -= x0; y -= y0; return x >= 0 && y >= 0 && x < w && y < h && hole[x + y * w]; }
 
         public int K(int x, int y)
         {
@@ -68,19 +73,49 @@ public static class MapPlanBuilder
             xMax = Mathf.Max(xMax, b.xMax); yMax = Mathf.Max(yMax, b.yMax);
         }
         var g = new PlanGrid();
-        if(xMin == int.MaxValue) { g.w = 0; g.h = 0; g.kinds = new int[0]; g.pile = new bool[0]; return g; }
+        if(xMin == int.MaxValue) { g.w = 0; g.h = 0; g.kinds = new int[0]; g.pile = new bool[0]; g.water = new bool[0]; g.hole = new bool[0]; return g; }
         g.x0 = xMin; g.y0 = yMin; g.w = xMax - xMin; g.h = yMax - yMin;
         g.kinds = new int[g.w * g.h];
         g.pile = new bool[g.w * g.h];
+        g.water = new bool[g.w * g.h];
+        g.hole = new bool[g.w * g.h];
         for(int i = 0; i < g.kinds.Length; i++) { g.kinds[i] = -1; }
+        var pending = new List<int>();
         for(int y = 0; y < g.h; y++)
         {
             for(int x = 0; x < g.w; x++)
             {
                 var c = new Vector3Int(g.x0 + x, g.y0 + y, 0);
-                if(p.plan != null && p.plan.GetTile(c) is PlanTile t && t.Kind != PlanKind.Pile) { g.kinds[x + y * g.w] = (int)t.Kind; }
-                if(p.pilePlan != null && p.pilePlan.GetTile(c) is PlanTile pt && pt.Kind == PlanKind.Pile) { g.pile[x + y * g.w] = true; }
+                int i = x + y * g.w;
+                if(p.plan != null && p.plan.GetTile(c) is PlanTile t && t.Kind != PlanKind.Pile)
+                {
+                    if(t.Kind == PlanKind.Water) { g.water[i] = true; pending.Add(i); }
+                    else if(t.Kind == PlanKind.Hole) { g.hole[i] = true; pending.Add(i); }
+                    else { g.kinds[i] = (int)t.Kind; }
+                }
+                if(p.pilePlan != null && p.pilePlan.GetTile(c) is PlanTile pt && pt.Kind == PlanKind.Pile) { g.pile[i] = true; }
             }
+        }
+        // 水・穴のマスは、まわりの意味（部屋の床・道・外の地面）を引き継ぐ（部屋の中の水たまりで壁ができないように）
+        for(int pass = 0; pass < 16 && pending.Count > 0; pass++)
+        {
+            var still = new List<int>();
+            var set = new List<KeyValuePair<int, int>>();
+            foreach(int i in pending)
+            {
+                int x = i % g.w, y = i / g.w, best = -1;
+                int[] n = { g.K(g.x0 + x - 1, g.y0 + y), g.K(g.x0 + x + 1, g.y0 + y), g.K(g.x0 + x, g.y0 + y + 1), g.K(g.x0 + x, g.y0 + y - 1) };
+                foreach(int k in n)
+                {
+                    int b = k == RoomK || k == Door || k == Crumble ? RoomK : k == PathK || k == Exit ? PathK : k == Ground ? Ground : -1;
+                    if(b == RoomK) { best = RoomK; break; }
+                    if(b >= 0 && best < 0) { best = b; }
+                }
+                if(best >= 0) { set.Add(new KeyValuePair<int, int>(i, best)); } else { still.Add(i); }
+            }
+            foreach(var kv in set) { g.kinds[kv.Key] = kv.Value; }
+            if(set.Count == 0) { foreach(int i in still) { g.kinds[i] = Ground; } still.Clear(); }
+            pending = still;
         }
         return g;
     }
@@ -102,7 +137,8 @@ public static class MapPlanBuilder
         {
             int h = 17;
             h = h * 31 + g.x0; h = h * 31 + g.y0; h = h * 31 + g.w; h = h * 31 + g.h;
-            for(int i = 0; i < g.kinds.Length; i++) { h = h * 31 + g.kinds[i] + (g.pile[i] ? 100 : 0); }
+            for(int i = 0; i < g.kinds.Length; i++) { h = h * 31 + g.kinds[i] + (g.pile[i] ? 100 : 0) + (g.water[i] ? 1000 : 0) + (g.hole[i] ? 10000 : 0); }
+            if(p.lookRules != null) { foreach(char ch in p.lookRules.name) { h = h * 31 + ch; } }
             if(p.wallStyle != null)
             {
                 // 名前の文字から（GetHashCode は起動ごとに変わることがあるので使わない）
@@ -167,8 +203,11 @@ public static class MapPlanBuilder
     /// </summary>
     public static int BuildTiles(MapPlan p, bool undo)
     {
+        ApplyRules(p);
         if(Missing(p) != "") { return 0; }
         PlanGrid g = Read(p);
+        MapLookRules rules = p.lookRules;
+        var waterL = new Layer();
         WallStyle st = p.wallStyle;
         int rows = Mathf.Max(1, st.faceRows);
 
@@ -189,6 +228,14 @@ public static class MapPlanBuilder
                 int k = g.K(x, y);
                 if(k < 0) { continue; }
 
+                // ---- 穴：床も地面も置かない（塔の中なら宙＝空が見える）。上の縁の下に壁の面（落ちていく壁） ----
+                if(g.Hole(x, y))
+                {
+                    if(!g.Hole(x, y + 1) && g.K(x, y + 1) >= 0) { faceL.Put(x, y, st.face); }
+                    continue;
+                }
+                if(g.Water(x, y)) { waterL.Put(x, y, rules != null ? rules.waterTile : null); }
+
                 // ---- 海と砂（波打ち際は海のある側：下 → 左 → 右 → 上） ----
                 if(k == Sea)
                 {
@@ -207,9 +254,9 @@ public static class MapPlanBuilder
                 else if(g.K(x - 1, y) == Sea) { baseL.Put(x, y, p.shoreLeft); }
                 else if(g.K(x + 1, y) == Sea) { baseL.Put(x, y, p.shoreRight); }
                 else if(g.K(x, y + 1) == Sea) { baseL.Put(x, y, p.shoreUp); }
-                else                          { baseL.Put(x, y, p.groundTile); }
+                else                          { baseL.Put(x, y, rules != null ? MapLookRules.Pick(rules.grounds, x, y, p.groundTile) : p.groundTile); }
 
-                if(IsFloor(k)) { floorL.Put(x, y, p.floorTile); }
+                if(IsFloor(k)) { floorL.Put(x, y, rules != null ? MapLookRules.Pick(rules.floors, x, y, p.floorTile) : p.floorTile); }
             }
         }
 
@@ -313,7 +360,8 @@ public static class MapPlanBuilder
             }
         }
 
-        var targets = new Object[] { p.baseLayer, p.floorLayer, p.pileLayer, p.shadeLayer, p.faceLayer, p.rimLayerA, p.rimLayerB };
+        if(waterL.cells.Count > 0 && p.waterLayer == null) { p.waterLayer = MakeLayer(p, "水（自動）", 2); EditorUtility.SetDirty(p); }
+        var targets = new Object[] { p.baseLayer, p.floorLayer, p.pileLayer, p.shadeLayer, p.faceLayer, p.rimLayerA, p.rimLayerB, p.waterLayer };
         if(undo)
         {
             var list = new List<Object>();
@@ -332,8 +380,94 @@ public static class MapPlanBuilder
         p.rimLayerA.color = st.tint;
         p.rimLayerB.color = st.tint;
         BuildDrops(p, drops, undo);
+        if(p.waterLayer != null)
+        {
+            waterL.WriteTo(p.waterLayer);
+            p.waterLayer.color = rules != null ? rules.waterColor : new Color(0.55f, 0.7f, 0.9f, 0.55f);
+        }
 
-        return baseL.cells.Count + floorL.cells.Count + pileL.cells.Count + shadeL.cells.Count + faceL.cells.Count + rimA.cells.Count + rimB.cells.Count;
+        return waterL.cells.Count + baseL.cells.Count + floorL.cells.Count + pileL.cells.Count + shadeL.cells.Count + faceL.cells.Count + rimA.cells.Count + rimB.cells.Count;
+    }
+
+    //=====================================================================
+    // 見た目の決まり・水
+    //=====================================================================
+
+    /// <summary> 見た目の決まりが入っていれば、土台の「使う絵」の欄にその絵を入れる（柄違いは作るときに選ぶ） </summary>
+    public static void ApplyRules(MapPlan p)
+    {
+        MapLookRules r = p.lookRules;
+        if(r == null) { return; }
+        if(r.wallStyle != null) { p.wallStyle = r.wallStyle; }
+        TileBase floor0 = MapLookRules.Pick(r.floors, 0, 0, null), ground0 = MapLookRules.Pick(r.grounds, 0, 0, null);
+        if(floor0 != null) { p.floorTile = floor0; }
+        if(ground0 != null) { p.groundTile = ground0; }
+        if(r.seaTile != null) { p.seaTile = r.seaTile; }
+        if(r.shoreDown != null) { p.shoreDown = r.shoreDown; }
+        if(r.shoreUp != null) { p.shoreUp = r.shoreUp; }
+        if(r.shoreLeft != null) { p.shoreLeft = r.shoreLeft; }
+        if(r.shoreRight != null) { p.shoreRight = r.shoreRight; }
+        if(r.shadeLight != null) { p.shadeLight = r.shadeLight; }
+        if(r.shadeDark != null) { p.shadeDark = r.shadeDark; }
+        if(r.pileTile != null) { p.pileTile = r.pileTile; }
+        p.pileColor = r.pileColor;
+    }
+
+    /// <summary> 土台の子に Tilemap の層を作る（水など、あとから足す層） </summary>
+    public static Tilemap MakeLayer(MapPlan p, string name, int order)
+    {
+        Transform old = p.transform.Find(name);
+        if(old != null && old.GetComponent<Tilemap>() != null) { return old.GetComponent<Tilemap>(); }
+        var g = new GameObject(name);
+        g.transform.SetParent(p.transform, false);
+        var tm = g.AddComponent<Tilemap>();
+        var r = g.AddComponent<TilemapRenderer>();
+        r.sortingOrder = order;
+        Material lit = AssetDatabase.LoadAssetAtPath<Material>("Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Lit-Default.mat");
+        if(lit != null) { r.sharedMaterial = lit; }
+        return tm;
+    }
+
+    public const string WaterStepName = "水の足音（自動）";
+
+    /// <summary> 水のマスの範囲に、足音の設定（範囲の中だけ）を作る（見た目の決まりの「水の足音」があるとき） </summary>
+    public static string BuildWaterSteps(MapPlan p, bool undo)
+    {
+        Transform old = p.transform.Find(WaterStepName);
+        if(old != null) { if(undo) { Undo.DestroyObjectImmediate(old.gameObject); } else { Object.DestroyImmediate(old.gameObject); } }
+        SeData se = p.lookRules != null ? p.lookRules.waterStep : null;
+        if(se == null) { return ""; }
+        PlanGrid g = Read(p);
+        var rects = new List<Rect>();
+        for(int y = g.y0; y < g.y0 + g.h; y++) { for(int x = g.x0; x < g.x0 + g.w; x++) { if(g.Water(x, y)) { rects.Add(new Rect(x, y, 1, 1)); } } }
+        if(rects.Count == 0) { return ""; }
+        rects = Merge(rects);
+        var root = new GameObject(WaterStepName);
+        root.transform.SetParent(p.transform, false);
+        if(undo) { Undo.RegisterCreatedObjectUndo(root, "水の足音"); }
+        Vector3 origin = p.plan.CellToWorld(Vector3Int.zero);
+        foreach(Rect r in rects)
+        {
+            var go = new GameObject($"水 x{r.xMin}〜{r.xMax} y{r.yMin}〜{r.yMax}");
+            go.transform.SetParent(root.transform, false);
+            go.transform.position = origin + new Vector3(r.center.x, r.center.y, 0.0f);
+            var box = go.AddComponent<BoxCollider2D>();
+            box.isTrigger = true;
+            box.size = r.size;
+            var fs = go.AddComponent<SceneFootstep>();
+            var so = new SerializedObject(fs);
+            so.FindProperty("playMode").enumValueIndex = (int)FootstepSe.PlayMode.PerStep;
+            foreach(string n in new[] { "noahSe", "noahFollowSe", "sigleSe", "sigleFollowSe" }) { so.FindProperty(n).objectReferenceValue = se; }
+            so.FindProperty("memo").stringValue = "設計図の水のマスから自動で作った（作り直すと消える）";
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+        return "水の足音 " + rects.Count + " 個";
+    }
+
+    /// <summary> 設計図の水・穴のマス（作業台・飾りの点検が使う） </summary>
+    public static bool IsWaterOrHole(MapPlan p, Vector3Int c)
+    {
+        return p.plan != null && p.plan.GetTile(c) is PlanTile t && (t.Kind == PlanKind.Water || t.Kind == PlanKind.Hole);
     }
 
     //=====================================================================
@@ -423,6 +557,8 @@ public static class MapPlanBuilder
 
         sb.Append("・壁の影 ").Append(MapLookMenu.BuildShadowCasters(p.faceLayer, undo)).Append(" 個");
         sb.Append("・").Append(BuildWalk(p, undo));
+        string steps = BuildWaterSteps(p, undo);
+        if(steps != "") { sb.Append("・").Append(steps); }
 
         p.builtSignature = Signature(p);
         EditorUtility.SetDirty(p);
@@ -454,7 +590,7 @@ public static class MapPlanBuilder
                 int run = int.MinValue;
                 for(int x = g.x0; x <= g.x0 + g.w; x++)
                 {
-                    bool land = x < g.x0 + g.w && IsLand(g.K(x, y));
+                    bool land = x < g.x0 + g.w && IsLand(g.K(x, y)) && !g.Hole(x, y);
                     if(land && run == int.MinValue) { run = x; }
                     if(!land && run != int.MinValue) { runs.Add(new Vector2Int(run, x)); run = int.MinValue; }
                 }
@@ -473,7 +609,7 @@ public static class MapPlanBuilder
             for(int x = g.x0; x < g.x0 + g.w; x++)
             {
                 int k = g.K(x, y);
-                if(!IsLand(k)) { continue; }
+                if(!IsLand(k) || g.Hole(x, y)) { continue; }
 
                 // つなぎ：開いている辺は何もない側へ少し伸ばす（隣の範囲と重ねる）。閉じた辺は道と同じ
                 if(k == Exit)

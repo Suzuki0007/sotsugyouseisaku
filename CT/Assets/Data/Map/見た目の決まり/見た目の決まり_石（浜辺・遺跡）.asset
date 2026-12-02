@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b5b1f6fecae6d4c4c81ee593de11f6c7, type: 3}
+  m_Name: "\u898B\u305F\u76EE\u306E\u6C7A\u307E\u308A_\u77F3\uFF08\u6D5C\u8FBA\u30FB\u907A\u8DE1\uFF09"
+  m_EditorClassIdentifier: Assembly-CSharp::MapLookRules
+  memo: "\u5916\u306E\u6D5C\u8FBA\u30FB\u907A\u8DE1\uFF08\u58C1\u306F\u77F3\uFF09\u3002\u6C34\u306E\u7D75\u3068\u6C34\u306E\u8DB3\u97F3\u306F\u4EEE"
+  wallStyle: {fileID: 11400000, guid: bbfb6eaf1afa3a249990b8479a724ffa, type: 2}
+  floors:
+  - tile: {fileID: 11400000, guid: b6e97272175880740953e815f325576b, type: 2}
+    weight: 1
+  grounds:
+  - tile: {fileID: 11400000, guid: 7693e8886abea0d4996095f536ba5f22, type: 2}
+    weight: 1
+  seaTile: {fileID: 11400000, guid: ab961acd77169214280707ef88f5d2f5, type: 2}
+  shoreDown: {fileID: 11400000, guid: db579e6d479d27644a2226f31d2a6b95, type: 2}
+  shoreUp: {fileID: 11400000, guid: 9291de98c51ac214e9d2e57225d16b33, type: 2}
+  shoreLeft: {fileID: 11400000, guid: cea05b9975f923e42b8f096b9a3cd765, type: 2}
+  shoreRight: {fileID: 11400000, guid: 8633de78ff47db84188778df776c3a62, type: 2}
+  shadeLight: {fileID: 11400000, guid: 60fb853609bd72d4fac67099e8591093, type: 2}
+  shadeDark: {fileID: 11400000, guid: 6ff9fca644186ee48a0c5ab200c21e8b, type: 2}
+  pileTile: {fileID: 11400000, guid: 7693e8886abea0d4996095f536ba5f22, type: 2}
+  pileColor: {r: 0.8, g: 0.74, b: 0.64, a: 1}
+  waterTile: {fileID: 11400000, guid: 8f44106c302556842bca04472d68bed8, type: 2}
+  waterColor: {r: 0.6, g: 0.8, b: 0.85, a: 0.6}
+  waterStep: {fileID: 11400000, guid: bb40c0c99a62d9a4b979674f022fc800, type: 2}

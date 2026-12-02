@@ -163,6 +163,8 @@ public static class FlowMap
         CollectGate(mb, gate);
         int before = nodes.Count;
         Walk(scene, mb, mb, gate, 0, "");
+        // 場面（SceneMoment）は同じオブジェクトの流れを動かす（欄では持っていない）
+        if(mb is SceneMoment moment && moment.Sequence != null) { AddSequence(scene, mb, gate, moment.Sequence, "sequence"); }
 
         // 流れを持たないが条件で変わる物（見た目の切り替えなど）
         if(nodes.Count == before && !gate.IsEmpty && !(mb is GimmickState))

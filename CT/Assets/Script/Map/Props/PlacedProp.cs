@@ -19,4 +19,12 @@ public class PlacedProp : MonoBehaviour
     [Label("プリセット")]
     [Tooltip("置いたときの小物のプリセット")]
     public PropPreset preset;
+
+    [Label("飾りの筆で撒いた")]
+    [Tooltip("シーンの作業台の「撒く」で置いた物（撒き直すと消えて置き直される）")]
+    public bool scattered;
+
+    [Label("固定（撒き直しても残す）")]
+    [Tooltip("撒いた物を手で動かして気に入ったら、オンにする（撒き直しても消えない）")]
+    public bool pinned;
 }
