@@ -22,7 +22,7 @@ using UnityEngine.SceneManagement;
 public partial class SceneWorkbenchWindow : EditorWindow
 {
     private static readonly string[] Tabs = { "部屋", "出口", "フラグ", "塗る", "場面", "台本", "演出", "試す", "地図" };
-    private static readonly string[] Later = { "", "", "", "", "", "段階 4（台本から場面・条件で選ぶ会話）",
+    private static readonly string[] Later = { "", "", "", "", "", "",
                                                "段階 6（雰囲気・光・編集中に見る・演出の型）", "段階 5（ここから試す・途中から・直した値を残す）", "段階 7（塔の地図）" };
     private int tab;
     private Vector2 scroll;
@@ -86,6 +86,7 @@ public partial class SceneWorkbenchWindow : EditorWindow
                 case 2: FlagTab(scene); break;
                 case 3: PaintTab(scene); break;
                 case 4: MomentTab(scene); break;
+                case 5: ScriptTab(scene); break;
                 default: EditorGUILayout.HelpBox("このタブは " + Later[tab] + " で作ります。", MessageType.Info); break;
             }
         }

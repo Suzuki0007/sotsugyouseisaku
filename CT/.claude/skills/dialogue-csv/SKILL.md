@@ -46,6 +46,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File $t -Csv Assets/Data/Dialogue
 - 列：`会話ID, キャラ, 表情, 名前, 本文`（1行目は見出し）。**UTF-8（BOM 付き）**で保存（Excel なら「CSV UTF-8」）。
 - 会話ID は `F<層>_<番号>_<場面>`（例 `F1_07_SigleIntro`）。ID を書いた行から次の ID までが1つの会話。ID が空の行は前の会話の続き。
 - `#` で始まる行は演出のメモ（取り込まれない）。台本の演出指示はここに残す。
+- **`#!`・`#?` で始まる行は場面の命令**（12-03、シーンの作業台の「台本」。`ScriptStage`）。会話を直すときに消したり並べ替えたりしない（`#! 場面 …`〜`#! 場面おわり` の間の会話の順番が、そのまま場面の流れの順番）。書き方は `Docs/シーンの作業台の使い方.md` の 7 章。
 - キャラは CharacterProfile の名前（`Noah`・`Sigle`）。それ以外の人物（ティンパニ・ヴェルツィー・カイロス・？？？）はキャラを空にして「名前」の列だけ。正体を隠すシグルは キャラ=`Sigle`・名前=`？？？`。
 - 表情は `Expression` の名前（Normal・Smile・Angry・Sad・Surprise・Troubled など）。立ち絵は今「通常」だけなので、ほかの表情も通常の絵で出る。
 

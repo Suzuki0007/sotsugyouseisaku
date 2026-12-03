@@ -28,6 +28,7 @@ public static class EventActionCatalog
     {
         { "DialogueEventAction",       ("会話・演出", "会話") },
         { "BarkEventAction",           ("会話・演出", "一言（吹き出し）") },
+        { "TalkPickEventAction",       ("会話・演出", "会話を選ぶ") },
         { "SeEventAction",             ("会話・演出", "効果音") },
         { "EffectEventAction",         ("会話・演出", "エフェクト") },
         { "AnimEventAction",           ("会話・演出", "アニメ") },
