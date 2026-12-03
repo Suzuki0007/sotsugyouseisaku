@@ -366,6 +366,19 @@ public static class ScriptStage
         return p.name;
     }
 
+    /// <summary> 台本の 1 行（#! 部品の名前 値 …）から、部品を go の流れの最後に足す（演出の型から使う） </summary>
+    public static void AddFromLine(GameObject go, string line, Scene scene, StringBuilder log)
+    {
+        string s = line.TrimStart();
+        if(s.StartsWith("#!")) { s = s.Substring(2); }
+        int c = s.IndexOf(" #"); if(c >= 0) { s = s.Substring(0, c); }
+        List<string> w = Words(s.Trim());
+        if(w.Count == 0) { return; }
+        var st = new Step { command = w[0] };
+        for(int k = 1; k < w.Count; k++) { st.args.Add(w[k]); }
+        AddCommand(go, st, scene, log, go.name);
+    }
+
     private static void AddCommand(GameObject go, Step st, Scene scene, StringBuilder log, string id)
     {
         Type t = ActionType(st.command);

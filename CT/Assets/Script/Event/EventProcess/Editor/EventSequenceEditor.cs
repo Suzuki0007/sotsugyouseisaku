@@ -141,6 +141,22 @@ public class EventSequenceEditor : Editor
                     bool newOpen = EditorGUILayout.Foldout(isOpen, title, true);
                     if(action != null && newOpen != isOpen) { opened[action] = newOpen; }
 
+                    // 前と同時に始める（12-03）
+                    if(action != null && index > 0 && sequence.GetComponent<EventSequence>() != null)
+                    {
+                        bool with = action.StartWithPrevious;
+                        bool nw = GUILayout.Toggle(with, new GUIContent("⇉同時", "前の部品と同時に始める（カメラと歩きと音を同時に、など）。同時の組は全部終わってから次へ"), "Button", GUILayout.Width(48));
+                        if(nw != with) { Undo.RecordObject(action, "前と同時に始める"); action.StartWithPrevious = nw; EditorUtility.SetDirty(action); }
+                    }
+                    // 再生中：この部品から流す・この部品だけ（12-03）
+                    if(Application.isPlaying && action != null)
+                    {
+                        GUI.enabled = sequence.isActiveAndEnabled && !sequence.IsPlaying;
+                        PlayerSwitchManager psm = PlayerSwitchManager.Instance;
+                        if(GUILayout.Button(new GUIContent("▶", "この部品から最後まで流す"), GUILayout.Width(22))) { sequence.PlayFrom(psm != null ? psm.CurrentPlayer : null, index); }
+                        if(GUILayout.Button(new GUIContent("1", "この部品だけ流す（くり返し試す）"), GUILayout.Width(22))) { sequence.PlayFrom(psm != null ? psm.CurrentPlayer : null, index, GroupSize(list, index)); }
+                        GUI.enabled = true;
+                    }
                     GUI.enabled = index > 0;
                     if(GUILayout.Button("↑", GUILayout.Width(22))) { deferred = () => Move(sequence, actionsProp, list, explicitList, index, -1); }
                     GUI.enabled = index < list.Count - 1;
@@ -178,6 +194,16 @@ public class EventSequenceEditor : Editor
         }
 
         deferred?.Invoke();
+
+        if(list.Count > 0) { EventTimeBand.Draw(sequence, list); }
+    }
+
+    /// <summary> 同時に始める組の大きさ（index から） </summary>
+    private static int GroupSize(List<EventAction> list, int index)
+    {
+        int n = 1;
+        while(index + n < list.Count && list[index + n] != null && list[index + n].StartWithPrevious) { n++; }
+        return n;
     }
 
     private void ShowAddMenu(EventSequence sequence, bool explicitList)

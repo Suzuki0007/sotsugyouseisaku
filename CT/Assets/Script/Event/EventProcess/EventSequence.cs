@@ -99,25 +99,79 @@ public class EventSequence : MonoBehaviour
             return;
         }
 
-        running = StartCoroutine(PlayRoutine(gameObject));
+        running = StartCoroutine(PlayRoutine(gameObject, 0, -1));
     }
 
-    private IEnumerator PlayRoutine(GameObject gameObject)
+    /// <summary>
+    /// （12-03 uh 追加）順番に実行を、途中の部品から始める（確かめ用。first＝始める番号、onlyCount＝その数だけ流す〔-1 なら最後まで〕）
+    /// </summary>
+    public void PlayFrom(GameObject gameObject, int first, int onlyCount = -1)
+    {
+        if(IsPlaying || !isActiveAndEnabled) { return; }
+        running = StartCoroutine(PlayRoutine(gameObject, Mathf.Max(0, first), onlyCount));
+    }
+
+    /// <summary> （12-03 uh 追加）最後に流したときの、部品ごとの始まりの時刻と長さ（秒。流れの一覧の「時間の帯」が使う） </summary>
+    public IReadOnlyList<float> LastStarts => lastStarts;
+    public IReadOnlyList<float> LastDurations => lastDurations;
+    private readonly List<float> lastStarts = new List<float>();
+    private readonly List<float> lastDurations = new List<float>();
+
+    private IEnumerator PlayRoutine(GameObject gameObject, int first, int onlyCount)
     {
         SetLock(lockPlayer);
 
         // 実行中に Actions が変わっても大丈夫なようにコピーしておく
         List<EventAction> list = new List<EventAction>(GetActions());
-        foreach(EventAction action in list)
+        lastStarts.Clear(); lastDurations.Clear();
+        for(int k = 0; k < list.Count; k++) { lastStarts.Add(-1.0f); lastDurations.Add(-1.0f); }
+        float t0 = Time.time;
+        int end = onlyCount < 0 ? list.Count : Mathf.Min(list.Count, first + onlyCount);
+
+        int i = first;
+        while(i < end)
         {
-            if(action == null) { continue; }
-            CurrentAction = action;
-            yield return action.Run(gameObject);
+            // 「前と同時に始める」が続く部品をひとまとめにして、同時に始め、全部終わるまで待つ
+            int groupEnd = i + 1;
+            while(groupEnd < end && list[groupEnd] != null && list[groupEnd].StartWithPrevious) { groupEnd++; }
+
+            if(groupEnd - i == 1)
+            {
+                EventAction action = list[i];
+                if(action != null)
+                {
+                    CurrentAction = action;
+                    lastStarts[i] = Time.time - t0;
+                    yield return action.Run(gameObject);
+                    lastDurations[i] = Time.time - t0 - lastStarts[i];
+                }
+            }
+            else
+            {
+                int remaining = 0;
+                for(int k = i; k < groupEnd; k++)
+                {
+                    if(list[k] == null) { continue; }
+                    remaining++;
+                    lastStarts[k] = Time.time - t0;
+                    StartCoroutine(RunOne(list[k], gameObject, k, t0, () => remaining--));
+                }
+                CurrentAction = list[i];
+                while(remaining > 0) { yield return null; }
+            }
+            i = groupEnd;
         }
 
         CurrentAction = null;
         SetLock(false);
         running = null;
+    }
+
+    private IEnumerator RunOne(EventAction action, GameObject gameObject, int index, float t0, System.Action done)
+    {
+        yield return action.Run(gameObject);
+        lastDurations[index] = Time.time - t0 - lastStarts[index];
+        done();
     }
 
     /// <summary>
@@ -151,7 +205,8 @@ public class EventSequence : MonoBehaviour
     /// </summary>
     public void Stop()
     {
-        if(running != null) { StopCoroutine(running); running = null; }
+        // （12-03）同時に始めた部品のコルーチンも止める
+        if(running != null) { StopAllCoroutines(); running = null; }
         CurrentAction = null;
         SetLock(false);
     }

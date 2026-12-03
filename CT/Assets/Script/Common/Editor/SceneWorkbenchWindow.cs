@@ -21,9 +21,9 @@ using UnityEngine.SceneManagement;
 /// ・計画：Docs/プランナーがシーンを作る道具のプラン.md（塗る・場面・台本・演出・試すは次の段階）
 public partial class SceneWorkbenchWindow : EditorWindow
 {
-    private static readonly string[] Tabs = { "部屋", "出口", "フラグ", "塗る", "場面", "台本", "演出", "試す", "地図" };
+    private static readonly string[] Tabs = { "部屋", "出口", "フラグ", "塗る", "場面", "台本", "演出", "試す", "地図", "素材" };
     private static readonly string[] Later = { "", "", "", "", "", "",
-                                               "段階 6（雰囲気・光・編集中に見る・演出の型）", "段階 5（ここから試す・途中から・直した値を残す）", "段階 7（塔の地図）" };
+                                               "", "", "", "" };
     private int tab;
     private Vector2 scroll;
 
@@ -64,6 +64,7 @@ public partial class SceneWorkbenchWindow : EditorWindow
     {
         EditorSceneManager.activeSceneChangedInEditMode -= OnSceneChanged;
         StopPaint();
+        if(placingLight) { placingLight = false; SceneView.duringSceneGui -= OnPlaceLight; }
         Selection.selectionChanged -= Repaint;
     }
 
@@ -77,7 +78,7 @@ public partial class SceneWorkbenchWindow : EditorWindow
         EditorGUILayout.LabelField("シーン：" + (string.IsNullOrEmpty(scene.path) ? "（保存していない）" : scene.name) + (scene.isDirty ? "  ＊保存していない変更あり" : ""), EditorStyles.miniLabel);
         scroll = EditorGUILayout.BeginScrollView(scroll);
         if(Application.isPlaying) { EditorGUILayout.HelpBox("再生中は作れません（止めてから）。", MessageType.Info); }
-        using(new EditorGUI.DisabledScope(Application.isPlaying))
+        using(new EditorGUI.DisabledScope(Application.isPlaying && tab != 7 && tab != 8))
         {
             switch(tab)
             {
@@ -87,6 +88,10 @@ public partial class SceneWorkbenchWindow : EditorWindow
                 case 3: PaintTab(scene); break;
                 case 4: MomentTab(scene); break;
                 case 5: ScriptTab(scene); break;
+                case 6: StageTab(scene); break;
+                case 7: TrialTab(scene); break;
+                case 8: MapTab(scene); break;
+                case 9: AssetTab(scene); break;
                 default: EditorGUILayout.HelpBox("このタブは " + Later[tab] + " で作ります。", MessageType.Info); break;
             }
         }

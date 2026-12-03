@@ -13,6 +13,13 @@ using UnityEngine;
 /// </summary>
 public abstract class EventAction : MonoBehaviour
 {
+    // （12-03 uh 追加）順番に実行するとき、前の部品と同時に始める（流れの一覧の「⇉ 同時」。Inspector では流れの一覧から切り替える）
+    [SerializeField, HideInInspector]
+    private bool startWithPrevious = false;
+
+    /// <summary> 順番に実行するとき、前の部品と同時に始めるか（カメラと歩きと音を同時に、など） </summary>
+    public bool StartWithPrevious { get => startWithPrevious; set => startWithPrevious = value; }
+
     /// <summary>
     /// アクションを実行する純粋仮想関数
     /// </summary>

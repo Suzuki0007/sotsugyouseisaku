@@ -16,7 +16,7 @@ paths:
 
 ## イベント（`Assets/Script/Event/`）
 - `EventSequence`：`Play Mode` = **順番に実行（初期値）**／すべて同時に実行。`Lock Player` で実行中はプレイヤーの入力を止める（`EventSequence.IsBusy`）。Actions が空なら同じオブジェクトの EventAction を上から順に使う。実行中の再生要求は無視。
-- `EventAction`：`Execute` / `Run`（コルーチン。待つ部品がオーバーライド）/ `OnExit` / `Restore`（セーブからの復元。見た目だけ）。
+- `EventAction`：`Execute` / `Run`（コルーチン。待つ部品がオーバーライド）/ `OnExit` / `Restore`（セーブからの復元。見た目だけ）。**12-03（作業台 段階 5・ユーザーの許可）**：`StartWithPrevious`（前と同時に始める。HideInInspector）。`EventSequence` は「前と同時」が続く部品を組にして同時に流し、全部終わってから次へ・`PlayFrom`（途中から）・`LastStarts`／`LastDurations`（時間の帯が使う）。何も設定しなければ前と同じ動き。成田さんの土台なので、さらに変えるときは方針を見せてから。
 - 部品：Dialogue / Se / SetActive / SpriteChange / Anim（終わるまで待てる）/ Effect / Bgm系 / ItemGive / ItemTake / SetFlag / Wait、ほか各機能のイベントの部品（敵・仕掛け・2人・カメラ・一言）。
 - 注意：順番に実行中に、自分（か親）を非表示にすると途中で止まる（シーンチェックで検出）。
 - **Inspector（`EventSequenceEditor`、11-13）**：「流れ」＝部品を番号・日本語名・一言要約で並べる（▶ で部品の設定をその場で編集、↑↓・×、「＋ 部品を追加」は分類メニュー）。再生中は「今すぐ実行」「止める」・実行中の部品を緑に（`EventSequence.CurrentAction`）。名前・分類・要約は **`EventActionCatalog`**（エディタ）。**新しい EventAction を作ったら `EventActionCatalog` の表に1行足す**（なければクラス名・「その他」で出る）。要約は Label の付いた項目の値を3つまで（会話・待つ・効果音は専用）。`EventSequence.GetActions()` は public にした。

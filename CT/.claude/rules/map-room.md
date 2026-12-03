@@ -112,7 +112,10 @@ paths:
 - **段階 1（完了）**：`SceneWorkbenchWindow`（Tools > シーンの作業台）・`PlanRoom`（設計図の子「部屋の形」）・`ExitLink`（出口の印）・`FlagQuickTools`（フラグの「＋」）。
 - **段階 2（完了）**：「塗る」タブ（`SceneWorkbenchWindow.Paint.cs`）・`MapLookRules`（見た目の決まり）・意味「水」「穴」（`PlanKind` 9・10）・`DecorBrush`／`DecorScatter`（飾りの筆と撒く）。アセットはレシピ `workbench_2_assets`。
 - **段階 3（完了）**：「場面」タブ（`SceneWorkbenchWindow.Moment.cs`）・場面 `SceneMoment`・ひな形 `SceneMomentTemplates`・点検 `MomentChecks`（仕組みは `rules/event-item-flag-talk.md`）。プランの E7「外れたら戻す」は、**GimmickReaction は「一度満たしたらずっと」がオフなら前から戻していた**ので作らず、「同じ物を 2 つの GimmickReaction が切り替える」の点検にした。
-- **段階 4（完了）**：「台本」タブ（`SceneWorkbenchWindow.Script.cs`）・`ScriptStage`（台本 ⇄ 場面）・部品「会話を選ぶ」`TalkPickEventAction`（仕組みは `rules/dialogue.md`・code-map）。次は段階 5（EventSequence の改良〔同時に始める・途中から・速さ。成田さんのコード〕・時間の帯・試して直す）。
+- **段階 4（完了）**：「台本」タブ（`SceneWorkbenchWindow.Script.cs`）・`ScriptStage`（台本 ⇄ 場面）・部品「会話を選ぶ」`TalkPickEventAction`（仕組みは `rules/dialogue.md`・code-map）。
+- **段階 5（完了）**：流れの改良（`EventSequence`・`EventAction` に「前と同時」・途中から・長さの記録。成田さんのコード）・時間の帯（`EventTimeBand`）・「試す」タブ（`SceneWorkbenchWindow.Trial.cs`：試しの状態 `TrialState`・速さ・直した値を残す `PlayKeep`）。
+- **段階 6（完了）**：「演出」タブ（`SceneWorkbenchWindow.Stage.cs`）：部屋にテーマ（`ApplyThemeToRoom`）・光を置く（`PlaceLight`）・編集中に見る（`EditPreview`。`rules/presentation.md`）・演出の型（`StagingPreset`）と強さ（`ScaleStrength`）。
+- **段階 7（シーン作成以外は完了。12-04）**：「地図」タブ（`TowerMap`）・「試す」の確かめの下書き（`ScenarioDraft`。下書きは `Tests/Scenarios/_drafts/`）・「素材」タブ（`KariMaker`・`AssetRequest`・`KariScan`）。**見本 S07 はまだ**（ユーザーの指示「シーン作成以外すすめて」。シーン構成案を考え直しているため）。
 - **作業台の確かめで作るテスト用のシーンは `Assets/__WorkbenchTest/` に**（`Assets/__ClaudeTest/` はテストシナリオの片付けで消える）。Build Settings から外して `SaveAssets()`、`Flag_WB_*` のフラグも消す。
   - 水・穴は `MapPlanBuilder.Read` で**まわりの意味を引き継ぐ**（部屋の中に塗っても壁ができない）。見た目は水＝「水（自動）」の層（並び順 2）、穴＝床なし＋上の縁の下に壁の面。歩ける範囲は穴だけ除く。
   - 部屋の形の `Repaint` は、手で塗った意味（水・穴など）を上書きしない（空・扉・部屋の床のマスだけ塗る）。

@@ -44,6 +44,10 @@ paths:
 - 注意：Test_Mapchip の「流れる雲の影」（マップより大きく並べる）が、カメラを引くと空の上に四角く暗く見える（ふだんのカメラはマップの中で止まるので見えない）。
 - 確かめ用：`PresentationDirector.LensVisible`・`FlareVisible`・`CurrentSkyName`・`SkyPresence`・`CurrentSkyMode`・`LeakFlashAmount`・`FlashLeakNow()`、`MoodPreset.EditorSetEdge` / `EditorSetLeak(MoodValues)`。
 
+## 編集中に見る（12-04、作業台 段階 6）
+- `Presentation/Editor/EditPreview`：**再生していないときだけ**、Global Light 2D の色・明るさを仮に書く（窓口が動いていないので例外。シーンビューの真ん中の AreaTone → ScenePresentation の既定の光）。保存の直前（`sceneSaving`）・再生の前・シーンを替えたら元に戻し、保存の後にかけ直す＝ファイルには残らない（確かめた）。構図を見るは Main Camera の位置と大きさを仮に変える（Pixel Perfect Camera を止める）。色調（Volume）・空・回想は見せない（再生でしか見えない）。
+- 演出の型 `StagingPreset`（`Assets/Data/Map/演出の型/`）は台本の行（`ScriptStage`）で持つ。
+
 ## 書くときの注意
 - イベントの部品は **1ファイル1クラス**（MonoBehaviour はファイル名とクラス名が合わないとシーンに保存できない）。
 - `ScenePresentation` の光の欄は `lightPreset`（`light` は Component のプロパティと名前がぶつかる）。
