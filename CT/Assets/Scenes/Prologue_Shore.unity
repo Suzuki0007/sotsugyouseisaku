@@ -13483,10 +13483,10 @@ Camera:
   m_LensShift: {x: 0, y: 0}
   m_NormalizedViewPortRect:
     serializedVersion: 2
-    x: 0.15012304
+    x: 0.1730927
     y: 0
-    width: 0.69893354
-    height: 1
+    width: 0.6529943
+    height: 1.0008383
   near clip plane: 0.3
   far clip plane: 1000
   field of view: 34
@@ -30849,8 +30849,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4abdf1750f6f855428375381f03c6e2f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AreaTone
-  color: {r: 0.96, g: 0.97, b: 1, a: 1}
-  intensity: 1
+  color: {r: 0.64, g: 0.74, b: 1, a: 1}
+  intensity: 0.6
   priority: 1
   blendSeconds: 0.5
 --- !u!61 &1124813751
@@ -33379,10 +33379,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e4030f8eedbddcb4fa916e9176f130f9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ScenePresentation
-  mood: {fileID: 11400000, guid: d901c9c50321a9a4584df8d28419ba10, type: 2}
-  lightPreset: {fileID: 11400000, guid: 686a38932c4d37e44b46d8a1001f7ecd, type: 2}
+  mood: {fileID: 11400000, guid: fc9266273759fb043b03a14caf235238, type: 2}
+  lightPreset: {fileID: 11400000, guid: 1a8188a9bfbf45341ba52e581b1f5902, type: 2}
   weather: {fileID: 11400000, guid: ebf63c4931a18b2428d7f6673518fae0, type: 2}
-  sky: {fileID: 11400000, guid: aeeaf600774e41c41bf0aa33637e23a8, type: 2}
+  sky: {fileID: 11400000, guid: f5b1743f2a08cf84ab157095af89f6c5, type: 2}
   skyView: 0
   towerWall: 0
   useScreenFrame: 1

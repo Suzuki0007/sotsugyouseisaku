@@ -32058,7 +32058,7 @@ Camera:
     x: 0.1730927
     y: 0
     width: 0.6529943
-    height: 1
+    height: 1.0008383
   near clip plane: 0.3
   far clip plane: 1000
   field of view: 34
@@ -32973,16 +32973,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e4030f8eedbddcb4fa916e9176f130f9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ScenePresentation
-  mood: {fileID: 11400000, guid: d901c9c50321a9a4584df8d28419ba10, type: 2}
-  lightPreset: {fileID: 11400000, guid: e54552e92ef568e4cb2cd53e422ce51e, type: 2}
+  mood: {fileID: 11400000, guid: 9364341db69477f4a9fa1e8ecb269d8e, type: 2}
+  lightPreset: {fileID: 11400000, guid: 4b0f6c4dde17ae6408b1beda5af16723, type: 2}
   weather: {fileID: 11400000, guid: e1cd013495070954e9188eea1084e099, type: 2}
   sky: {fileID: 11400000, guid: 96c1b260a1bae544abb4c2f1eb311b3b, type: 2}
   skyView: 1
   towerWall: 1
   useScreenFrame: 1
   globalLightScale: 1
-  restoredMood: {fileID: 11400000, guid: 983e2c014924839439047586ccaa78e8, type: 2}
-  restoredLight: {fileID: 11400000, guid: e54552e92ef568e4cb2cd53e422ce51e, type: 2}
+  restoredMood: {fileID: 11400000, guid: ff5eb1371e754324abbee338a85c1bfd, type: 2}
+  restoredLight: {fileID: 11400000, guid: 4b0f6c4dde17ae6408b1beda5af16723, type: 2}
   rules: []
 --- !u!4 &567190299
 Transform:
@@ -45939,8 +45939,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4abdf1750f6f855428375381f03c6e2f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AreaTone
-  color: {r: 0.94, g: 0.91, b: 0.94, a: 1}
-  intensity: 0.55
+  color: {r: 1, g: 0.97, b: 0.92, a: 1}
+  intensity: 0.82
   priority: 1
   blendSeconds: 0.8
 --- !u!61 &904824373

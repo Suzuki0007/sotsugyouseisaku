@@ -4048,10 +4048,10 @@ Camera:
   m_LensShift: {x: 0, y: 0}
   m_NormalizedViewPortRect:
     serializedVersion: 2
-    x: 0.15012304
+    x: 0.1730927
     y: 0
-    width: 0.69893354
-    height: 1
+    width: 0.6529943
+    height: 1.0008383
   near clip plane: 0.3
   far clip plane: 1000
   field of view: 34
@@ -10956,7 +10956,7 @@ MonoBehaviour:
   m_SelectionSources:
     rid: 1146874272675267018
   m_FalloffIntensity: 0.6
-  m_Color: {r: 0.95, g: 0.97, b: 1, a: 1}
+  m_Color: {r: 0.82, g: 0.89, b: 1, a: 1}
   m_Intensity: 1.6
   m_LightVolumeIntensity: 1
   m_LightVolumeEnabled: 0
@@ -14902,7 +14902,7 @@ SpriteRenderer:
   m_SortingOrder: 98
   m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: 627a85e8e8c490647a36da05bba5de1d, type: 3}
-  m_Color: {r: 1, g: 1, b: 1, a: 0.85}
+  m_Color: {r: 0.86, g: 0.92, b: 1, a: 0.85}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -15750,7 +15750,7 @@ MonoBehaviour:
   m_SelectionSources:
     rid: 1146874272675267019
   m_FalloffIntensity: 0.6
-  m_Color: {r: 0.92, g: 0.96, b: 1, a: 1}
+  m_Color: {r: 0.8, g: 0.88, b: 1, a: 1}
   m_Intensity: 0.5
   m_LightVolumeIntensity: 1
   m_LightVolumeEnabled: 0
@@ -25029,8 +25029,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e4030f8eedbddcb4fa916e9176f130f9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ScenePresentation
-  mood: {fileID: 11400000, guid: d901c9c50321a9a4584df8d28419ba10, type: 2}
-  lightPreset: {fileID: 11400000, guid: e54552e92ef568e4cb2cd53e422ce51e, type: 2}
+  mood: {fileID: 11400000, guid: cad30c9ff6972aa40ad781e068767bfd, type: 2}
+  lightPreset: {fileID: 11400000, guid: 97e0ef3c366ba884485420f13f55379e, type: 2}
   weather: {fileID: 0}
   sky: {fileID: 11400000, guid: 96c1b260a1bae544abb4c2f1eb311b3b, type: 2}
   skyView: 1
