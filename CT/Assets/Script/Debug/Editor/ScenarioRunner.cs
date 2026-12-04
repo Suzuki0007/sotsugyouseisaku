@@ -39,10 +39,11 @@ public static class ScenarioRunner
         public string arg;
         public Func<bool> cond;
         public Func<object> eval;
+        public bool known;      // 前から落ちていると分かっている行（Tests/known_failures.tsv。落ちても数えない）
 
-        public Step(int line, string text, string cmd, string arg, Func<bool> cond = null, Func<object> eval = null)
+        public Step(int line, string text, string cmd, string arg, Func<bool> cond = null, Func<object> eval = null, bool known = false)
         {
-            this.line = line; this.text = text; this.cmd = cmd; this.arg = arg; this.cond = cond; this.eval = eval;
+            this.line = line; this.text = text; this.cmd = cmd; this.arg = arg; this.cond = cond; this.eval = eval; this.known = known;
         }
     }
 
@@ -60,6 +61,9 @@ public static class ScenarioRunner
     private static readonly List<string> errorSamples = new List<string>();
     private static string origInput;
     private static readonly object logLock = new object();
+    private static float speed = 1f;          // 速く進める倍率（-Speed。1＝本当の速さ）
+    private static float speedNow = 1f;       // 今の倍率（シナリオの「speed」行で変わる）
+    private static bool holdSpeed;            // キーを押している間は本当の速さ（歩く距離が変わらないように）
 
     private const string PlayerReady = "ready";
 
@@ -73,15 +77,18 @@ public static class ScenarioRunner
         if(running) { return; }
         steps = null; routine = null; outPath = null; scenarioName = null; origInput = null;
         stopOnFail = false; updateBaselines = false; resumeAt = 0;
-        passCount = 0; failCount = 0; errorCount = 0;
+        passCount = 0; failCount = 0; errorCount = 0; knownCount = 0;
+        speed = 1f; speedNow = 1f; holdSpeed = false;
     }
+
+    private static int knownCount;
 
     //===================================================================
     // 始める・終える
     //===================================================================
 
     /// <summary> シナリオを始める（すぐ戻る。結果は outPath に 1 行ずつ） </summary>
-    public static string Begin(string name, Step[] list, string resultPath, bool stopAtFirstFail, bool invincible, bool saveBaselines = false)
+    public static string Begin(string name, Step[] list, string resultPath, bool stopAtFirstFail, bool invincible, bool saveBaselines = false, float timeScale = 1f)
     {
         if(running) { return "already running"; }
         if(!EditorApplication.isPlaying) { return "not playing"; }
@@ -90,7 +97,8 @@ public static class ScenarioRunner
         outPath = resultPath;
         scenarioName = name;
         stopOnFail = stopAtFirstFail;
-        passCount = 0; failCount = 0; errorCount = 0;
+        passCount = 0; failCount = 0; errorCount = 0; knownCount = 0;
+        speed = Mathf.Max(1f, timeScale); speedNow = speed; holdSpeed = false;
         errorSamples.Clear();
         File.WriteAllText(outPath, "", new UTF8Encoding(false));
         Health.PlayerInvincible = invincible;
@@ -125,8 +133,23 @@ public static class ScenarioRunner
         var s = InputSystem.settings;
         s.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.PointersAndKeyboardsRespectGameViewFocus;
         s.backgroundBehavior = InputSettings.BackgroundBehavior.ResetAndDisableNonBackgroundDevices;
-        Write("DONE\t" + passCount + "\t" + failCount + "\t" + reason);
+        ApplySpeed(1f);
+        Write("DONE\t" + passCount + "\t" + failCount + "\t" + reason + "\t" + knownCount);
     }
+
+    //===================================================================
+    // 速く進める（-Speed）
+    //===================================================================
+    // ゲームが自分で時間を止めた・ゆっくりにした（メニュー＝0、演出の時間の流れ）ときは触らない：
+    // 1 か、こちらが書いた倍率のときだけ書き換える
+    private static void ApplySpeed(float want)
+    {
+        float cur = Time.timeScale;
+        bool ours = Mathf.Approximately(cur, 1f) || Mathf.Approximately(cur, speed) || Mathf.Approximately(cur, speedNow);
+        if(ours && !Mathf.Approximately(cur, want)) { Time.timeScale = want; }
+    }
+
+    private static float WantSpeed => holdSpeed ? 1f : speedNow;
 
     private static void OnPlayMode(PlayModeStateChange c)
     {
@@ -148,6 +171,7 @@ public static class ScenarioRunner
     {
         if(!running) { return; }
         PlayFocusSwitch.KeepForeground();
+        if(speed > 1f) { ApplySpeed(WantSpeed); }
         if(EditorApplication.timeSinceStartup < resumeAt) { return; }
         bool more;
         try { more = routine.MoveNext(); }
@@ -168,9 +192,53 @@ public static class ScenarioRunner
 
     private static void Record(Step st, bool ok, string detail)
     {
+        // 前から落ちていると分かっている行：落ちても数えない（止めない・撮らない）。通ったら一覧から外せる合図を出す
+        if(st.known)
+        {
+            if(ok) { passCount++; Write("PASS\t" + st.line + "\t" + st.text + "\t" + detail + " [FIXED? remove it from Tests/known_failures.tsv]"); }
+            else { knownCount++; Write("KNOWN\t" + st.line + "\t" + st.text + "\t" + detail); }
+            return;
+        }
         if(ok) { passCount++; } else { failCount++; }
         Write((ok ? "PASS" : "FAIL") + "\t" + st.line + "\t" + st.text + "\t" + detail);
         if(!ok) { CaptureNow("fail_" + scenarioName + "_" + st.line); }
+    }
+
+    //===================================================================
+    // 区切り（mark）と途中から（resume）
+    //===================================================================
+    // mark <名前>：今の状態（セーブの中身＋シーン＋位置）を、オートセーブと同じ形でファイルに書く。
+    //   セーブには何も書かない（Save の確定もしない）ので、シナリオの続きの結果は変わらない
+    // resume <ファイル>：そのファイルをオートセーブ枠に置き、「つづきから」と同じ道で読み込む（scenario.ps1 -From）。
+    //   オートセーブ枠はテストの前にバックアップしてあり、終わったら end.ps1 が戻す
+    [Serializable] private class MarkEntry { public string key; public string value; }
+    [Serializable] private class MarkFile { public List<MarkEntry> list = new List<MarkEntry>(); }
+
+    /// <summary> 区切りの状態を置く場所 </summary>
+    public static string MarkDir => Path.Combine(Path.GetTempPath(), "ct_scenario_marks");
+
+    private static string SaveMark(string mark)
+    {
+        var m = PlayerSwitchManager.Instance;
+        if(m == null || m.CurrentPlayer == null) { return "no player (mark not saved)"; }
+        const BindingFlags S = BindingFlags.NonPublic | BindingFlags.Static;
+        // 2人の状態・プレイ時間など、確定のたびに記録する物も入れる（Save.BeforeCommit。仮置きに入るだけ）
+        try { (typeof(Save).GetField("BeforeCommit", S)?.GetValue(null) as Action)?.Invoke(); } catch(Exception e) { Debug.LogWarning("[scenario] BeforeCommit: " + e.Message); }
+        var all = new Dictionary<string, string>((Dictionary<string, string>)typeof(Save).GetField("data", S).GetValue(null));
+        foreach(var kv in (Dictionary<string, string>)typeof(Save).GetField("pending", S).GetValue(null)) { all[kv.Key] = kv.Value; }
+        Vector2 p = m.CurrentPlayer.transform.position;
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        all[SaveSlotInfo.SceneKey] = SceneManager.GetActiveScene().name;
+        all[SaveSlotInfo.SpawnPointKey] = "";
+        all[SaveSlotInfo.HasPosKey] = "True";
+        all[SaveSlotInfo.PosXKey] = p.x.ToString(inv);
+        all[SaveSlotInfo.PosYKey] = p.y.ToString(inv);
+        var f = new MarkFile();
+        foreach(var kv in all) { f.list.Add(new MarkEntry { key = kv.Key, value = kv.Value }); }
+        Directory.CreateDirectory(MarkDir);
+        string path = Path.Combine(MarkDir, scenarioName + "__" + mark + ".json");
+        File.WriteAllText(path, JsonUtility.ToJson(f), new UTF8Encoding(false));
+        return "mark '" + mark + "' saved (" + SceneManager.GetActiveScene().name + " " + p.ToString("F1") + ", " + all.Count + " keys)";
     }
 
     //===================================================================
@@ -218,6 +286,30 @@ public static class ScenarioRunner
             case "invincible":
                 Health.PlayerInvincible = a != "off";
                 break;
+            case "mark":
+                Info(st, SaveMark(a.Trim()));
+                break;
+            case "resume":
+            {
+                // scenario.ps1 -From が先頭に入れる行（シナリオには書かない）
+                if(!File.Exists(a)) { Record(st, false, "no mark file " + a + " (run the scenario once without -From)"); break; }
+                File.Copy(a, Save.SlotPath(Save.AutoSlot), true);
+                GameSession.Continue(Save.AutoSlot, "Stage1_1");
+                yield return 0.5;
+                foreach(var w in WaitUntil(() => !SceneFader.IsBusy && PlayerSwitchManager.Instance != null && PlayerSwitchManager.Instance.CurrentPlayer != null, 20)) { yield return w; }
+                yield return 0.8;
+                Info(st, "resumed at " + SceneManager.GetActiveScene().name);
+                break;
+            }
+            case "speed":
+            {
+                // speed <倍率>：ここからの速さ（1＝本当の速さ。音や見た目の確かめの間など）。speed だけなら -Speed の値に戻す
+                float v = string.IsNullOrEmpty(a.Trim()) ? speed : F(a);
+                speedNow = Mathf.Max(1f, v);
+                ApplySpeed(WantSpeed);
+                Info(st, "speed x" + speedNow);
+                break;
+            }
             case "save":
                 if(!Save.HasSlot) { Save.StartNewGame(); }
                 Info(st, "save session on (slot " + Save.CurrentSlot + ")");
@@ -256,10 +348,14 @@ public static class ScenarioRunner
                 var key = (Key)Enum.Parse(typeof(Key), p[0]);
                 var kb = Keyboard.current;
                 if(kb == null) { Info(st, "no keyboard"); break; }
+                // 押している間は本当の速さ（速くすると同じ時間で遠くまで歩いてしまう）
+                holdSpeed = true; ApplySpeed(WantSpeed);
                 InputSystem.QueueStateEvent(kb, new KeyboardState(key));
                 yield return ms / 1000.0;
                 if(Keyboard.current != null) { InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState()); }
-                yield return 0.3;
+                yield return 0.1;
+                holdSpeed = false; ApplySpeed(WantSpeed);
+                yield return 0.2 / speedNow;
                 break;
             }
             case "close":
@@ -447,7 +543,8 @@ public static class ScenarioRunner
                 break;
             }
             default:
-                yield return F(head);
+                // 決まった秒数の待ちはゲームの時間：速く進めているなら、その分だけ短く待つ
+                yield return F(head) / speedNow;
                 break;
         }
     }

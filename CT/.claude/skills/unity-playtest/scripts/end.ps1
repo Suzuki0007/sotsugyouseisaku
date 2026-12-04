@@ -5,7 +5,8 @@
 #  4. reopen the scene that was open before the test (only if nothing is unsaved)
 # Usage: powershell -NoProfile -ExecutionPolicy Bypass -File .claude/skills/unity-playtest/scripts/end.ps1 [-KeepTestAssets]
 # ASCII only.
-param([switch]$KeepTestAssets)
+#   -NoReopen : leave the test scene open (scenario.ps1 when more scenarios follow; the next start opens its own)
+param([switch]$KeepTestAssets, [switch]$NoReopen)
 
 . (Join-Path $PSScriptRoot "..\..\unity-check\scripts\lib.ps1")
 
@@ -37,18 +38,13 @@ function Restore-Foreground([int]$Tries = 4) {
 if (-not (Wait-UnityReady)) { exit 2 }
 
 # --- 1. stop
-$playing = Invoke-UnityEval -Quiet -Code "UnityEditor.EditorApplication.isPlaying"
-if ($playing -eq $true) {
-    unity command editor.playmode stop --result-only 2>$null | Out-Null
-    for ($i = 0; $i -lt 60; $i++) {
-        Start-Sleep -Milliseconds 500
-        $p = Invoke-UnityEval -Quiet -Code "UnityEditor.EditorApplication.isPlayingOrWillChangePlaymode"
-        if ($p -eq $false) { break }
-    }
+# 12-04: ask to stop and check in the same call (each call to the Editor costs about 1.1 s)
+$p = Invoke-UnityEval -Quiet -Code "if (UnityEditor.EditorApplication.isPlaying) { UnityEditor.EditorApplication.isPlaying = false; return true; } return UnityEditor.EditorApplication.isPlayingOrWillChangePlaymode;"
+for ($i = 0; $i -lt 60 -and $p -ne $false; $i++) {
+    Start-Sleep -Milliseconds 400
+    $p = Invoke-UnityEval -Quiet -Code "UnityEditor.EditorApplication.isPlayingOrWillChangePlaymode"
 }
 unity command editor.playmode set_run_in_background --enabled false --result-only 2>$null | Out-Null
-$pf = Invoke-UnityEval -Quiet -Code "return PlayFocusSwitch.Restore();"
-if ($pf) { Write-Output $pf }
 Write-Output "play mode stopped, run_in_background restored"
 
 # --- 2. restore saves
@@ -70,26 +66,29 @@ if (Test-Path $marker) {
 # --- 2b. font assets (TMP dynamic atlas grows while playing -> the .asset file changes)
 if ($info -and $info.fonts) { Write-Output ("font assets: " + (Restore-FontAssets $info.fonts)) }
 
-# --- 3. test assets
-if (-not $KeepTestAssets) {
-    $r = Invoke-UnityEval -Code "UnityEditor.AssetDatabase.IsValidFolder(`"Assets/__ClaudeTest`") ? (UnityEditor.AssetDatabase.DeleteAsset(`"Assets/__ClaudeTest`") ? `"deleted`" : `"delete failed`") : `"none`""
-    Write-Output "Assets/__ClaudeTest: $r"
+# --- 3 + 4. Play Unfocused back, test assets, scene back: one call (12-04)
+$delete = if ($KeepTestAssets) { "false" } else { "true" }
+$scenePath = if ($info -and $info.scene -and -not $NoReopen) { $info.scene } else { "" }
+$code = @"
+using UnityEditor; using UnityEditor.SceneManagement; using UnityEngine.SceneManagement;
+var sb = new System.Text.StringBuilder();
+string pf = PlayFocusSwitch.Restore();
+if (!string.IsNullOrEmpty(pf)) sb.Append(pf).Append("\n");
+if ($delete) sb.Append("Assets/__ClaudeTest: ").Append(AssetDatabase.IsValidFolder("Assets/__ClaudeTest") ? (AssetDatabase.DeleteAsset("Assets/__ClaudeTest") ? "deleted" : "delete failed") : "none").Append("\n");
+string want = "$scenePath";
+if (want == "") sb.Append("scene: left as is (more scenarios follow)");
+else {
+  var a = SceneManager.GetActiveScene();
+  string r;
+  if (a.path == want) r = "same";
+  else if (a.isDirty) r = "DIRTY (left as is)";
+  else { EditorSceneManager.OpenScene(want, OpenSceneMode.Single); r = "reopened"; }
+  sb.Append("scene: ").Append(r).Append(" (").Append(want).Append(")");
 }
-
-# --- 4. scene back
-if ($info -and $info.scene) {
-    $code = @"
-using UnityEditor.SceneManagement; using UnityEngine.SceneManagement;
-string r;
-var a = SceneManager.GetActiveScene();
-if (a.path == "$($info.scene)") { r = "same"; }
-else if (a.isDirty) { r = "DIRTY (left as is)"; }
-else { EditorSceneManager.OpenScene("$($info.scene)", OpenSceneMode.Single); r = "reopened"; }
-r
+return sb.ToString();
 "@
-    $r = Invoke-UnityEval -Code $code -Timeout 60
-    Write-Output "scene: $r ($($info.scene))"
-}
+$r = Invoke-UnityEval -Code $code -Timeout 60
+if ($r) { $r -split "`n" | ForEach-Object { Write-Output $_ } }
 
 if (Test-Path $marker) { Remove-Item $marker -Force }
 Restore-Foreground 8

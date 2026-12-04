@@ -14,6 +14,7 @@ description: CT プロジェクトで、シーンにイベント・仕掛け・�
 $r = ".claude/skills/scene-recipe/scripts/run.ps1"
 powershell -NoProfile -ExecutionPolicy Bypass -File $r -List                  # レシピの一覧（1行目のコメント）
 powershell -NoProfile -ExecutionPolicy Bypass -File $r -Recipe stage1_2_door  # 実行
+powershell -NoProfile -ExecutionPolicy Bypass -File $r -Recipe "a,b,c"        # 続けて実行（12-04。エディタの確かめ・フォントの退避は 1 回。1 つ失敗したら残りは流さない）
 ```
 
 - 再生中・**開いているシーンに保存していない変更があるとき**は止まる（ユーザーの作業かもしれない。聞いてから）。

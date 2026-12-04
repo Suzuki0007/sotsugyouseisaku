@@ -73,7 +73,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .claude/skills/unity-playtes
 $sc = ".claude/skills/unity-playtest/scripts/scenario.ps1"
 powershell -NoProfile -ExecutionPolicy Bypass -File $sc -Name stage1_2_rescue   # Tests/Scenarios/stage1_2_rescue.txt
 powershell -NoProfile -ExecutionPolicy Bypass -File $sc -Name all               # 全部（1本 1〜2 分）
+powershell -NoProfile -ExecutionPolicy Bypass -File $sc -Affected -Speed 3      # ふだん：変えた所に関係する物だけ、3 倍速で
+powershell -NoProfile -ExecutionPolicy Bypass -File $sc -Name stage1_hall -From lit2   # 区切り「mark lit2」の次の行から
 ```
+
+- **12-04 の速く流す道具**（決まりは `rules/tests.md` の「確かめの段階」「速く流す道具」）：最初の不合格で止まるのが既定（`-KeepGoing` で最後まで。止まると `-From` の流し直しの命令が出る）、区切り `mark <名前>` と `-From`、`-Speed 3`（シナリオの中の `speed 1`／`speed`）、`Tests/known_failures.tsv`（KNOWN）。
+  - `mark` は `Save` の中身（確定前の仮置きも）を、`Save` は変えずにリフレクションで読んで書く（`Save.cs` は鈴木さんのコードなので変えない）。`BeforeCommit` も呼ぶ（2人の状態・プレイ時間が仮置きに入る）。
+  - `-From` は先頭に `resume <ファイル>` の行を足す：ファイルをオートセーブ枠に写して `GameSession.Continue`（ロードと同じ道）。
+  - `-Speed` は `Time.timeScale` を、1 か自分の書いた値のときだけ書き換える（メニューの 0・演出の時間の流れには触らない）。`CameraWork` など unscaled の時間で動く物は速くならない。
+  - start.ps1・end.ps1 は呼び出しをまとめた（1 回 約 1.1 秒。始め 12 → 6 回、終わり 10 → 6 回ほど）。何本か続けると `-Chain`／`end.ps1 -NoReopen` で間のシーンを開き直さない。
 
 - 書き方は `Docs/テストシナリオの書き方.md`（プランナー向け）と、`scenario_legacy.ps1` の先頭のコメント（命令の一覧。新旧で同じ）。
 - **エディタの中でまとめて動かす**（2026-11-28〜）：最初の `scene` の行だけ `start.ps1`、残りは 1 回の eval で `Assets/Script/Debug/Editor/ScenarioRunner.cs` に渡す（`expect eval`・`expect within`・`wait until`・`eval` の C# はラムダにして一緒に翻訳）。実行役が `EditorApplication.update` で 1 行ずつ進め、結果を `%TEMP%\ct_scenario_<名前>.txt` に書き、scenario.ps1 はそれを表示するだけ。1 本 約 2 分 → 約 1 分（残りはシナリオの中の wait）。
@@ -84,7 +92,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File $sc -Name all               
   - **前の実行役の遅さに頼っていた所**（11-28 に全部を流して見つけ、直した）：`advance 数` を会話が出る前に呼ぶ（→ 実行役が会話が出るまで最大 5 秒待つ）・会話を続けてすぐ送ると飛ばされる（→ 1 文ごとに次の文に変わるのを待つ）・やり直しの直後のワープが戻される（`stage1_2_chase_retry` に `wait 1.5`）・イベントのあとの入力の止まりの間に E を押す（`corridor` に `wait until 5 !InputBlock.IsBlocked`）・回想が抜けきる前に確かめる（`presentation_gesture` に `wait until`）。**新しいシナリオでも同じことに気をつける**。
 - **変えたファイルから選ぶ**：`scenario.ps1 -Affected`（`-WhatIf` で一覧だけ）。対応表は `data/affected.tsv`（上から最初に当たった行。`@self`・`@scene`＝そのシーンを使うシナリオ・`@all`・`-`）。表にないファイルは `NOMAP` と出る → 手で決めて、表に行を足す。シナリオを足したら関係する行に名前を足す。
 - **見た目の比較** `expect looks <名前> [許す割合%]`：ゲームビューを撮って 192×108 の升目に縮め、`Tests/Baselines/<名前>.png` と比べる。色の差が 0.12 を超える升目の割合が許す割合（既定 5%）以下なら合格。不合格なら違う所を赤くした `%TEMP%\ct_playtest_capture\looks_<名前>_diff.png` を見る。**見た目を変えて、それが正しいとユーザーが言ったら `-UpdateBaselines`** で基準を作り直す（基準は Git に入れる）。光漏れ・雲など動く物があるので、許す割合はシナリオごとに決める。
-- `scene` の最初の行で `start.ps1` を呼び、最後に必ず `end.ps1`（セーブを戻す）。`-KeepPlaying` で再生を止めない。`-StopOnFail` で最初の不合格で止まる。`-Name a,b,c` で続けて流す。
+- `scene` の最初の行で `start.ps1` を呼び、最後に必ず `end.ps1`（セーブを戻す）。`-KeepPlaying` で再生を止めない。最初の不合格で止まるのが既定（12-04。`-StopOnFail` は古い呼び方で、何もしない）。`-Name a,b,c` で続けて流す。
 - **本当のキー入力**：実行中だけ `InputSystem.settings.editorInputBehaviorInPlayMode = AllDeviceInputAlwaysGoesToGameView`・`backgroundBehavior = IgnoreFocus` にして `QueueStateEvent` で押す（エディタが手前になくても届く。E で調べる・Enter で UI の決定まで確かめた）。終わったら元の設定（`PointersAndKeyboardsRespectGameViewFocus`・`ResetAndDisableNonBackgroundDevices`）に戻す。press.ps1 を単体で使うときは設定を変えないので届かない。設定を変えたあと `InputSystem.EnableDevice(Keyboard.current)` も呼ぶ（2026-11-25、学校の PC：エディタが裏のまま再生を始めると、設定を変えてもキーボードが止まったままで、どのキーも届かなかった）。
 - `key` の 1 行は呼び出し 1 回（押す → エディタの `EditorApplication.update` が決まった時間のあとに離す）。2026-11-28 までは押す・離すで 2 回呼び、1 行に約 3 秒かかっていた。
 - **時間で消える物・時間がかかる物は、`wait 秒` の当て推量ではなく `expect within 秒 式`（その秒数のうちに真になれば合格）と `wait until 秒 式`（真になるまで待つ）**で書く。字幕・フェード・空の切り替えなど（2026-11-27、決まった秒数で書いて字幕の確認が 2 回落ちた）。

@@ -13,6 +13,7 @@ description: CT プロジェクトで C# を書き換えたあとの確認。開
 powershell -NoProfile -ExecutionPolicy Bypass -File .claude/skills/unity-check/scripts/check.ps1
 ```
 
+- **`-All`（12-04〜、ふだんはこれ）**：コンパイルのあと、シーンチェック＋**Build Settings の確かめ**（GUID からファイルがあるか・道が古くないか・重なり・ファイルとエディタで数が違う＝抜けた行）を 1 回の呼び出しで（`all_check.cs`）。`-QuickRef` を足すと早見表（自動）も作り直す。`-NoCompile` でコンパイルを飛ばす（直前にコンパイルした）。3 つ別々に呼ぶより 1 回 約 1 秒 × 呼び出しの数だけ速い。
 - `-SceneCheck`：エディタで今開いているシーンとプロジェクト全体に `SceneChecker` をかける（シーンは開かない・保存しない）。仕掛け・敵・イベントなどシーンに置く物を変えたときに付ける。
 - `-Strict`：警告もコンパイル失敗として扱う。
 - `-Tail 50`：コンソールを何件まで見るか（初期値 30）。

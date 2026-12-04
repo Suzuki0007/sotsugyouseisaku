@@ -7,6 +7,7 @@ expect within 4 EventSequence.IsBusy                     # 見上げる
 wait until 30 !EventSequence.IsBusy
 expect within 5 GameFlags.Get(UnityEditor.AssetDatabase.LoadAssetAtPath<GameFlag>("Assets/Data/Flags/Flag_Hall_Arrived.asset"))
 expect within 3 UnityEngine.GameObject.Find("シグル（奥の扉の前で待つ）") != null
+mark arrived                                # ここから流し直せる（-From arrived）
 # ---- 1 つめ（左＝止まった歌の部屋）----
 warp 8.0,8.6                                # 仮の台（左）の前
 wait 0.5
@@ -16,6 +17,7 @@ expect within 10 GameFlags.Get(UnityEditor.AssetDatabase.LoadAssetAtPath<GameFla
 expect within 20 GameFlags.Get(UnityEditor.AssetDatabase.LoadAssetAtPath<GameFlag>("Assets/Data/Flags/Flag_Hall_Stage1.asset"))      # 楽器の下の段が目覚める
 wait until 20 !EventSequence.IsBusy
 capture stage1_hall_lit1
+mark lit1
 # ---- 2 つめ（真ん中＝書斎）----
 warp 9.6,8.6                                # 仮の台（真ん中）の前
 wait 0.5
@@ -25,6 +27,7 @@ expect within 20 GameFlags.Get(UnityEditor.AssetDatabase.LoadAssetAtPath<GameFla
 wait 1
 capture stage1_hall_stage2
 wait until 20 !EventSequence.IsBusy
+mark lit2
 # ---- 3 つめ（右＝水の部屋）→ 全部直る ----
 warp 15.4,8.6                               # 仮の台（右）の前
 wait 0.5

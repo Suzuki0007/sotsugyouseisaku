@@ -21,6 +21,7 @@ wait until 15 !EventSequence.IsBusy
 expect within 4 HearingFilter.Cutoff < 4000f              # また少しこもる
 expect eval UnityEngine.GameObject.Find("扉 A（閉じている。シグルが壊す）") == null
 expect eval UnityEngine.GameObject.Find("仮面の青年（シグル。壁の穴の光の中に立つ）") == null
+mark met                                    # ここから流し直せる（-From met）
 # ---- ロードしても困らないか ----
 reload
 wait 2

@@ -11,10 +11,13 @@ description: CT プロジェクトで1つの作業（機能の追加・修正・
 ## 0. 変更したファイルを確かめる（読むだけの Git）
 
 ```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .claude/skills/finish-task/scripts/draft.ps1 -Level   # 確かめの段階（L0〜L3）と流すシナリオだけ
+powershell -NoProfile -ExecutionPolicy Bypass -File .claude/skills/finish-task/scripts/draft.ps1          # ＋種類ごとの一覧・code-map にない .cs・ほかの人のファイル・変更履歴とコミットメッセージの骨組み
 powershell -NoProfile -ExecutionPolicy Bypass -File .claude/skills/finish-task/scripts/changes.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .claude/skills/finish-task/scripts/changes.ps1 -Diff -Path Assets/Script/Gimmick
 ```
 
+- **12-04〜：まず `draft.ps1 -Level` で確かめの段階を決め、その段階の確かめだけをする**（`rules/tests.md` の「確かめの段階」。報告の最初に「確かめ：L2（理由）」と 1 行）。コンパイルが通ったらシナリオを裏で流し、その間に文書を書く。文書は `draft.ps1` の骨組みに言葉を入れるだけにする。
 - Fork に同梱の Git（`%LOCALAPPDATA%\Fork\gitInstance\<版>\cmd\git.exe`）を使う。status・log・diff だけ。
 - **ユーザーが触るブランチは `ueeyama_home` と `Uh_School` だけ。**今のブランチがそれ以外なら `[WARN]` が出る → ユーザーに伝える。頼まれて Git を操作するときも、この2つ以外には切り替え・コミット・マージ・push をしない。
 - 一覧に**意図しないファイル**（シーン・プレハブ・`ProjectSettings`・フォント・`Assets/__ClaudeTest`）があれば、理由を確かめて報告に書く（ユーザーのテストプレイによる変更のこともある。勝手に戻さない）。

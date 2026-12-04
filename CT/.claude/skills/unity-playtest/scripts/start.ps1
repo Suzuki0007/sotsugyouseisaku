@@ -39,12 +39,6 @@ function Restore-Foreground([int]$Tries = 4) {
 }
 if (-not (Wait-UnityReady)) { exit 2 }
 
-$playing = Invoke-UnityEval -Code "UnityEditor.EditorApplication.isPlaying"
-if ($playing -eq $true) {
-    Write-Output "[ERROR] The Editor is already in play mode (maybe the user is testing). Stop and ask the user."
-    exit 3
-}
-
 $markerDir = Join-Path $env:TEMP "ct_playtest_backup"
 $marker = Join-Path $markerDir "latest.json"
 if (Test-Path $marker) {
@@ -52,10 +46,52 @@ if (Test-Path $marker) {
     exit 4
 }
 
-# --- 1. back up saves
-$pdp = Invoke-UnityEval -Code "UnityEngine.Application.persistentDataPath"
-if (-not $pdp) { Write-Output "[ERROR] could not read persistentDataPath"; exit 5 }
-$pdp = $pdp -replace "/", "\"
+# --- 1. one call (12-04: each call to the Editor costs about 1.1 s; this used to be 6 calls):
+#     not playing? / persistentDataPath / the scene open now / open the test scene / remove stray cameras / Play Unfocused
+#     A leftover temporary capture camera would cover the Main Camera (player looks missing, nothing moves).
+$code = @"
+using UnityEditor; using UnityEditor.SceneManagement; using UnityEngine.SceneManagement;
+if (EditorApplication.isPlaying) return "PLAYING";
+string orig = SceneManager.GetActiveScene().path;
+string open = "-";
+string want = "$Scene";
+if (want != "") {
+    bool dirty = false;
+    for (int i = 0; i < SceneManager.sceneCount; i++) { if (SceneManager.GetSceneAt(i).isDirty) dirty = true; }
+    if (dirty) return "DIRTY";
+    string path = null;
+    foreach (var g in AssetDatabase.FindAssets("t:Scene " + want)) {
+        var p = AssetDatabase.GUIDToAssetPath(g);
+        if (System.IO.Path.GetFileNameWithoutExtension(p) == want) { path = p; break; }
+    }
+    if (path == null) return "NOTFOUND";
+    if (SceneManager.GetActiveScene().path != path) EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+    open = path;
+}
+var cams = new System.Text.StringBuilder();
+foreach (var c in UnityEngine.Resources.FindObjectsOfTypeAll<UnityEngine.Camera>()) {
+  if (c == null || EditorUtility.IsPersistent(c)) continue;
+  if ((c.gameObject.hideFlags & UnityEngine.HideFlags.DontSave) == 0) continue;
+  if (c.name == "SceneCamera" || c.name == "Preview Camera" || !c.enabled) continue;
+  cams.Append(c.name).Append(c.name.StartsWith("tmp") ? " (removed) " : " ");
+  if (c.name.StartsWith("tmp")) UnityEngine.Object.DestroyImmediate(c.gameObject);
+}
+string pf = PlayFocusSwitch.SetUnfocused();
+return "OK\n" + UnityEngine.Application.persistentDataPath + "\n" + orig + "\n" + open + "\n" + cams + "\n" + pf;
+"@
+$r = Invoke-UnityEval -Code $code -Timeout 60
+if ($r -eq "PLAYING") { Write-Output "[ERROR] The Editor is already in play mode (maybe the user is testing). Stop and ask the user."; exit 3 }
+if ($r -eq "DIRTY") { Write-Output "[ERROR] An open scene has unsaved changes. Ask the user before switching scenes."; exit 6 }
+if ($r -eq "NOTFOUND") { Write-Output "[ERROR] Scene '$Scene' not found."; exit 6 }
+if (-not $r -or -not "$r".StartsWith("OK")) { Write-Output "[ERROR] could not prepare: $r"; exit 5 }
+$part = "$r" -split "`n"
+$pdp = $part[1] -replace "/", "\"
+$origScene = $part[2]
+if ($Scene) { Write-Output ("open scene: " + $part[3]); Restore-Foreground 2 }
+if ($part[4].Trim()) { Write-Output ("[WARN] hidden camera: " + $part[4]) }
+if ($part.Count -gt 5 -and $part[5]) { Write-Output $part[5] }
+
+# --- 2. back up saves (before play: arriving in a scene autosaves)
 $stamp = Get-Date -Format "yyyyMMdd_HHmmss"
 $backup = Join-Path $markerDir $stamp
 New-Item -ItemType Directory -Force $backup | Out-Null
@@ -67,65 +103,27 @@ Write-Output ("backed up {0} save file(s) from {1} to {2}" -f $saves.Count, $pdp
 $fontBackup = Join-Path $backup "fonts"
 Write-Output ("backed up {0} font asset(s)" -f (Backup-FontAssets $fontBackup))
 
-$origScene = Invoke-UnityEval -Code "UnityEngine.SceneManagement.SceneManager.GetActiveScene().path"
-
 $info = [ordered]@{ pdp = $pdp; backup = $backup; scene = $origScene; started = $stamp; fonts = $fontBackup }
 ($info | ConvertTo-Json) | Set-Content -Path $marker -Encoding UTF8
 
-# --- 2. open scene
-if ($Scene) {
-    $code = @"
-using UnityEditor; using UnityEditor.SceneManagement; using UnityEngine.SceneManagement;
-string r;
-bool dirty = false;
-for (int i = 0; i < SceneManager.sceneCount; i++) { if (SceneManager.GetSceneAt(i).isDirty) dirty = true; }
-if (dirty) { r = "DIRTY"; }
-else {
-    string path = null;
-    foreach (var g in AssetDatabase.FindAssets("t:Scene $Scene")) {
-        var p = AssetDatabase.GUIDToAssetPath(g);
-        if (System.IO.Path.GetFileNameWithoutExtension(p) == "$Scene") { path = p; break; }
-    }
-    if (path == null) { r = "NOTFOUND"; }
-    else { EditorSceneManager.OpenScene(path, OpenSceneMode.Single); r = "OK " + path; }
-}
-r
-"@
-    $r = Invoke-UnityEval -Code $code -Timeout 60
-    Write-Output "open scene: $r"
-    if ($r -eq "DIRTY") { Write-Output "[ERROR] An open scene has unsaved changes. Ask the user before switching scenes."; exit 6 }
-    if ($r -eq "NOTFOUND") { Write-Output "[ERROR] Scene '$Scene' not found."; exit 6 }
-    Restore-Foreground 2
-}
-
 # --- 3. play
-# a leftover temporary capture camera would cover the Main Camera (player looks missing, nothing moves)
-foreach ($s in (Find-StrayCameras -Remove)) { Write-Output "[WARN] hidden camera: $s" }
 unity command editor.playmode set_run_in_background --enabled true --result-only 2>$null | Out-Null
-# do not bring the Unity window to the front while the user works elsewhere (Game view "Play Unfocused"; end.ps1 restores it)
-$pf = Invoke-UnityEval -Quiet -Code "return PlayFocusSwitch.SetUnfocused();"
-if ($pf) { Write-Output $pf }
 unity command editor.playmode start --result-only 2>$null | Out-Null
 
-$ok = $false
 # Pressing play after a script change recompiles first (can take a minute), so wait up to 2 minutes.
-for ($i = 0; $i -lt 240; $i++) {
-    Start-Sleep -Milliseconds 500
-    $p = Invoke-UnityEval -Quiet -Code "UnityEditor.EditorApplication.isPlaying && !UnityEditor.EditorApplication.isCompiling"
-    if ($p -eq $true) { $ok = $true; break }
+# When playing: Play Maximized size (baselines in Tests/Baselines), invincible, and the scene name, in the same call.
+$inv = if ($NoInvincible) { "false" } else { "true" }
+$ok = $false; $active = ""
+for ($i = 0; $i -lt 120; $i++) {
+    Start-Sleep -Milliseconds 400
+    $p = Invoke-UnityEval -Quiet -Code "if (!UnityEditor.EditorApplication.isPlaying || UnityEditor.EditorApplication.isCompiling) return `"no`"; var m = PlayFocusSwitch.MaximizeIfWas(); if ($inv) Health.PlayerInvincible = true; return `"yes|`" + UnityEngine.SceneManagement.SceneManager.GetActiveScene().name + `"|`" + Health.PlayerInvincible + `"|`" + m;"
+    if ("$p".StartsWith("yes|")) { $ok = $true; $active = "$p"; break }
 }
 if (-not $ok) { Write-Output "[ERROR] play mode did not start within 2 minutes. Run end.ps1."; exit 7 }
-# keep the capture size the same as "Play Maximized" (baselines in Tests/Baselines) without taking the focus
-$pf = Invoke-UnityEval -Quiet -Code "return PlayFocusSwitch.MaximizeIfWas();"
-if ($pf) { Write-Output $pf }
+$a = $active -split "\|"
+if ($a.Count -gt 3 -and $a[3]) { Write-Output $a[3] }
 # give the front back to the window the user was using (only if it was not Unity). Alt tap = Windows lets this process change the foreground.
 Restore-Foreground 12
-
-if (-not $NoInvincible) {
-    Start-Sleep -Milliseconds 500
-    $r = Invoke-UnityEval -Code "Health.PlayerInvincible = true; Health.PlayerInvincible"
-    Write-Output "PlayerInvincible = $r"
-}
-$active = Invoke-UnityEval -Code "UnityEngine.SceneManagement.SceneManager.GetActiveScene().name"
-Write-Output "[RESULT] playing. active scene: $active"
+Write-Output ("PlayerInvincible = " + $a[2])
+Write-Output ("[RESULT] playing. active scene: " + $a[1])
 exit 0

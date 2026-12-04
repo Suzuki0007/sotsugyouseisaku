@@ -13,6 +13,7 @@ capture prologue_shore_landed
 # ---- 立ち止まると砂の模様（N8）----
 wait 5
 expect flag Flag_Pro_PatternSeen on
+mark landed                                 # ここから流し直せる（-From landed）
 # ---- E03 塔を見上げる（浜の奥の範囲）----
 warp 12,23.6                                # 見上げる範囲（y23）の上。足元が範囲に入る
 expect within 4 EventSequence.IsBusy

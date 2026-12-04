@@ -6,6 +6,7 @@
 #   -      ＝ 流さない（文書・Claude の道具・エディタだけのコード）
 # 3 列目：理由（出力にそのまま出る）。シナリオを足したら、関係する行に名前を足す。
 pattern	scenarios	reason
+Tests/known_failures.tsv	-	前から落ちている行の一覧（シナリオの中身は変わらない）
 Tests/Scenarios/*.txt	@self	シナリオ自身
 Assets/Scenes/*.unity	@scene	そのシーンを使うシナリオ
 Assets/Script/Debug/Editor/ScenarioRunner.cs	presentation_lens,title_newgame_continue	シナリオの実行役（代表の 2 本）

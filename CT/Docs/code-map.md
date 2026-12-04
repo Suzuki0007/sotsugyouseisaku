@@ -273,7 +273,7 @@
 | `Fps/Fps.cs` | 60fps 固定（各シーンに配置） |
 | `Debug/CircleDebugRenderer.cs` | 円のデバッグ表示 |
 | `Debug/PerfMonitor.cs` | （11-13）性能の計測。エディタと Development Build だけで自動で作られる（シーンをまたぐ）。画面右上に FPS・処理時間（PlayerLoop − 60fps の待ち）・スクリプトの時間・メモリ・1フレームの確保・ドローコール（F3 で切り替え、PlayerPrefs `Debug_PerfOverlay`）。`BeginRecord`／`EndRecord`（毎フレームの値を記録して中央値・p95・スパイクなどを1行に）・`Snapshot`／`CollectNow`（メモリと読み込まれている物の数）。Claude の `unity-playtest/scripts/perf.ps1` が使い、結果は `PerfLog/perf.csv`・`leak.csv`。**エディタでは GC の確保にエディタの分も入る**（ゲームの分だけは perf.ps1 がプロファイラの PlayerLoop で測る） |
-| `Debug/Editor/ScenarioRunner.cs`（11-28） | **テストシナリオの実行役**（エディタ専用・Claude の道具）。`unity-playtest/scripts/scenario.ps1` がシナリオの残りの行と C# の式（ラムダ）を 1 回の eval で渡し、`EditorApplication.update` で 1 行ずつ進め、結果を `%TEMP%\ct_scenario_<名前>.txt` に書く。エラーは `Application.logMessageReceivedThreaded` で数える。`expect looks`（192×108 に縮めて `Tests/Baselines/<名前>.png` と比べる・違う所を赤くした画像）。前の実行役は `scenario_legacy.ps1` |
+| `Debug/Editor/ScenarioRunner.cs`（11-28） | **テストシナリオの実行役**（エディタ専用・Claude の道具）。`unity-playtest/scripts/scenario.ps1` がシナリオの残りの行と C# の式（ラムダ）を 1 回の eval で渡し、`EditorApplication.update` で 1 行ずつ進め、結果を `%TEMP%\ct_scenario_<名前>.txt` に書く。エラーは `Application.logMessageReceivedThreaded` で数える。`expect looks`（192×108 に縮めて `Tests/Baselines/<名前>.png` と比べる・違う所を赤くした画像）。前の実行役は `scenario_legacy.ps1`。12-04：区切り `mark`（セーブの中身をリフレクションで読んで書く。`Save.cs` は変えない）と `resume`（`-From`。オートセーブ枠に写して `GameSession.Continue`）、速く進める `-Speed`／`speed`（`Time.timeScale` は 1 か自分の値のときだけ書く・`key` の間は等速）、前から落ちている行（`Tests/known_failures.tsv`）は KNOWN で数えない |
 | `StateMachine/`（StateMachine / IState / State）、`ComponentBase/ComponentBase.cs` | △ どこからも使われていない |
 | `kari/player/`（kari_player / kari_player2 / kari_player_test） | △ 仮プレイヤー。シーンでは未使用（StageDarkness がプレイヤー探しの予備に kari_player_test を参照） |
 
