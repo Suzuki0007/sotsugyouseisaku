@@ -1,0 +1,19 @@
+# Tiledmap_Stage 用のタイトル（Title_Tiledmap）：はじめから（オートセーブ枠）→ S01（小舟）→ S02（浜）
+scene Title_Tiledmap
+wait 1
+eval UnityEngine.Object.FindAnyObjectByType<TitleMenu>().OpenNewGame(); return "open";
+button SlotAuto
+button YesButton
+wait scene S01
+expect scene S01
+expect within 90 UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "S02"
+wait 4
+expect near 12,6.6 1.0
+# つづきから：浜の出現位置から
+title
+expect scene Title_Tiledmap
+eval UnityEngine.Object.FindAnyObjectByType<TitleMenu>().OpenContinue(); return "open";
+button SlotAuto
+wait scene S02
+expect scene S02
+expect no-error

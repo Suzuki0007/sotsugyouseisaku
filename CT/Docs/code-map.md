@@ -89,7 +89,7 @@
 | `Scene/SceneChangeEventAction.cs` | （11-13）イベントの部品「シーンを移る」（シーンの `SceneChange.ChangeScene` を呼ぶ。イベントの最後に置く）。Stage1_2 の正面の扉 → Stage_1_Boss | ◎ |
 | `Camera/CameraShake.cs`、`ShakeEventAction.cs` | （11-13）画面を揺らす。描画の間だけカメラの位置をずらす（`RenderPipelineManager.begin/endCameraRendering`）ので、FocusCamera の追従とぶつからない。イベントの部品「画面を揺らす」 | ◎ |
 | `StageDarkness/DarknessEventAction.cs` | （11-13）イベントの部品「暗さ・視界を変える」（暗さとプレイヤーの明かりの半径を同時に、時間をかけて。セーブから戻るときは最後の値） | ◎ |
-| `Event/Actions/FaceDirectionEventAction.cs`、`MoveObjectEventAction.cs` | （11-13）イベントの部品「キャラの向きを変える」「物を動かす」（ずらした位置から／へ・目的の物へ〔動いていても追う〕。敵が降ってくる・岩がどく・弾が飛ぶ。動かすもの・向かう先にノア／シグルも選べる〔再生中に探す。待機・別行動のときに使う〕） | ◎ |
+| `Event/Actions/FaceDirectionEventAction.cs`、`MoveObjectEventAction.cs` | （11-13）イベントの部品「キャラの向きを変える」「物を動かす」（ずらした位置から／へ・目的の物へ〔動いていても追う〕。敵が降ってくる・岩がどく・弾が飛ぶ。動かすもの・向かう先にノア／シグルも選べる〔再生中に探す。待機・別行動のときに使う〕。12-04「向きを変えない（後ずさり）」：動かす間 `CharacterAnimLink.HoldFacing`。「歩く動きをしない（乗り物に乗る）」：`HoldIdle`。小舟など） | ◎ |
 | `Party/Bark/Bark.cs`（11-13 の変更） | シグルが仲間になる前（`PlayerSwitchManager.IsPartnerAbsent`）は、自動の一言（`Fire`）だけ出さない。イベントから出す一言（`Play`・`PlayLines`）は出せる（Stage1_2 のノアの「逃げなきゃ！」） | ◎ |
 | `Camera/MapCameraAspect.cs` | （11-13）マップを写すカメラを画面の中央の 4:3 にし（`Camera.rect`）、左右（上下）に帯（並び順 -1000 の Overlay Canvas）を出す。FocusCamera の付いたカメラにシーン読み込み時に自動で付く。比率・帯の色は Inspector。UI は画面全体（16:9）を使う | ◎ |
 | `Map/Look/DropShadow2D.cs` | （11-25）**影を付ける**：絵（SpriteRenderer）と同じ形を黒く半透明にして右下にずらして描く（隠れた子＝シーンに保存しない、`[ExecuteAlways]` でエディタでも見える）。絵・反転が変わったら合わせる。濃さ・ずらす量・縦の長さ・並び順 | ◎ |
@@ -141,6 +141,7 @@
 | `Map/Look/LightRig.cs`・`LightRigEventAction.cs`、🛠`Map/Look/Editor/LightRigEditor.cs` | （11-29）**光のセット**：子の Light 2D と部屋の色味（AreaTone の `SetTone` → `PresentationDirector.RefreshAreaTone`）を状態として覚え、なめらか／ちらついてから／一瞬で切り替え。`LightRig/<シーン>/<ID>` にセーブ。Inspector「今の明かりを状態として保存」「状態を見る」。部品「光のセットを切り替える」（状態の名前か、仕掛けの値の番号）。メニュー：光のセット・ランタンを持つ範囲 | ◎ |
 | `Map/Look/LanternArea.cs`・`HeldLantern.cs` | （11-29）**ランタンを持つ範囲**：操作中のキャラが入ると、`HeldLantern`（自動）が手元にランタンの絵と暖色の明かり（ゆらぎ）を出す。向きで持つ側・上を向くと後ろ | ◎ |
 | `Map/Look/LoopMotion.cs` | （11-29）**回る・揺れる・往復**：回る・揺れる・往復・浮かぶ・脈打つ。動く条件の間だけ、なめらかに動き出す／止まる。小物のプリセットの「揺れる」（`swingAngle`）は吊り元の親に付ける | ◎ |
+| `Map/Look/ChaseNoah.cs` | （12-04 kura_study）ノアを追いかける影。表示中、イベントが動いていない間だけノアの足もとへ向かう（速さ・離れたときの速さ・揺れ）。ふれたときのことは子の ItemInteraction（エリアに入ったとき）で。S04 |
 | `Map/Look/MapMover.cs`・`MapMoverEventAction.cs` | （11-29）**動く物**：位置・回転・大きさ・濃さを始め → 終わり。条件か部品「動く物を動かす」。ガタガタ・画面の揺れ・砂ぼこり・音。終わったら表示／非表示（歩けない形を消すと通れる）。`Mover/<シーン>/<ID>` にセーブ | ◎ |
 | `Map/Look/MapBreak.cs`・`MapBreakEventAction.cs` | （11-29）**壊れる物**：前ぶれ（震え・ちり・小さな揺れ）→ 割れる（破片・白い光〔ScreenCurtain〕・ヒットストップ・揺れ・砂ぼこり）→ 壊れる前を消し、壊れた後を出す。`Break/<シーン>/<ID>` にセーブ。部品「壊す」 | ◎ |
 | `Map/Look/MapFx.cs` | （11-29）マップの小さな効果：砂ぼこり・ちり・光の粒を 1 回噴く（ParticleSystem が終わると自分で消える）。柔らかい丸の絵を実行中に作る | ◎ |
@@ -216,6 +217,7 @@
 |---|---|---|
 | `Bgm/` | `BgmManager`（クロスフェード、エフェクト）、`SceneBgm`（条件つきルール）、`Conditions/`（Area / Flag / Health）、`Effects/`（進行度か**色の戻り具合**〔11-29、`BgmEffectProfile` の「何で変えるか」〕で音を変える。こもり・揺れ・やまびこ・響き・**音程のゆれ**〔11-29、調律のずれ〕。見本 `Assets/Data/Audio/Bgm_調律（ずれ → そろう）`） | なし |
 | `Se/` | `SeManager`（SeData で再生、ループ、追従）、`SePlayer`、`FootstepSe`（ノア・シグルのプレハブに付いている。鳴らし方＝一歩ずつ〔11-14 から〕／歩いている間ループ）、`SceneFootstep`（11-14。足音の設定＝このシーン・範囲の中だけ足音を替える。外のマップ Stage1_1 は砂の録音のループ。🛠`SceneFootstepMenu`）、`HealthSe`（11-14 ノア・シグルのプレハブに付けた。体力を共有しているとき1回の攻撃で鳴るのは当たったキャラの音だけ）、`SeEventAction`、🛠`SeDataCreator`、`WorldSong`（11-29「その場で歌う」：条件か色の戻り具合で歌い出す・近づくと聞こえる・近い 2 つまで・BGM の小節の頭から・近いと BGM を少し下げる・歌に合わせて光が脈打つ。`SeManager.SetVolumeScale`／`IsPlaying` と `BgmManager.SetDuck`／`CurrentTime` を足した）。素材の置き場所・入れた先は `rules/audio.md` | なし |
+| `Se/Chorus.cs`、`ChorusEventAction.cs` | （12-04 kura_study）**声を合わせる**：何体かの歌（SeData）と光（Light 2D）を、ばらばら → 同じ拍に。部品は歌い出す・そろえる・やめる。セーブしない。S12 で使う |
 | `Effect/` | `EffectManager`、`EffectData`、`EffectTrigger`（コードなしで出す）、`EffectEventAction`、🛠エディタ一式 | `Effect/README_エフェクトの使い方.md` |
 | `SpriteAnimation/` | `SpriteAnimator` + `SpriteAnimData`（新方式）、`SpriteFrameBlend`（11-19。コマの間を混ぜ・水面の高さを合わせて上下・水のゆらぎ。シェーダー `Assets/Shaders/SpriteFrameBlendWave.shader`〔CT/Sprite Frame Blend Wave。明かりなし。「シーンの明るさに合わせる」で Global Light 2D の色×強さを掛ける〕＋`Mat_SpriteFrameBlendWave`。Stage1_0 の波）、`CharacterAnimLink`（移動・体力で自動切り替え）、`AnimEventAction`、🛠エディタ一式。`SpriteAnimation.cs`（Animator 版）は古い | `SpriteAnimation/README_アニメーションの使い方.md` |
 | `StageDarkness/` | `StageDarkness`（ステージを暗くしてプレイヤーの周りだけ明るく）、`LightSource`。（11-26）再生中は全体の光を自分で書かず、暗さと暗い所の色を `PresentationDirector.ReportDarkness` に渡す（窓口が光の層の上に掛ける。光の層がないときは前と同じ値） | なし |
@@ -302,6 +304,11 @@
 | 低 | 🆕 上陸の仮の物（11-20） | 砂漠の怪物の見た目は Stage1_2 の化け物と同じ仮（キャラのような絵）。手紙の紙・塔のスチル・Stage1_2 の入口の扉（書斎の扉A の絵を使い回し）は仮。音（音叉の震え＝キーーーン、振動（中）＝地響き短、（大）＝地響き長＋うなり声）は今ある素材の仮。Stage1_0 の歩ける範囲は仮の四角（マスク画像から作り直す）。小舟で岸へ進む間、ノアは歩くアニメになる（部品「物を動かす」でノアを動かすと歩くアニメ） |
 | 低 | 🆕 Stage1_0 の海の当たり判定（`Grid/soto_yuka` の BoxCollider2D 3つ）をオフにした（11-20） | 小舟が海の上を進めるように。代わりに歩ける範囲（WalkArea）で海に入れない。消してはいないので、戻すならオンにする（ただし海の上の小舟の場面でノアが押し出される） |
 | 中 | 🆕 Stage_1_Boss へつながる道がない（11-20） | 書斎の仕様で合流をボスの前へ移したため、Stage1_2 の正面の扉（合流が条件）は使われない。書斎 → T字通路（Stage1_4）まではつながったが、その左右の部屋・扉を開ける大なぞ・合流地点がまだない。ボスは直接再生（`timpani.txt`）でだけ確かめられる |
+| 低 | 🆕 `ScenarioRunner` の `capture`（12-04） | Windows のユーザー名が日本語の PC で、シナリオの `capture` の画像が保存されなかった（原因は未確認。ゲーム画面が隠れていたせいの可能性もある）。`unity command capture game_view` で英数字だけの場所へなら撮れる。ゲーム画面が隠れていると字幕が水色の四角に写る |
+| 低 | 🆕 S07 の床（12-04） | 大扉の手前の床に細い黒い線が見える（床チップ Yuka.1 の端の溝が、左右反転で 2 本並ぶため。不具合ではない） |
+| 中 | 🆕 フォルダの名前 `Tiledmap_Stage` → `babel_Stage`（12-04、kura_study） | フォルダは `babel_Stage` になったが、`GameSession.TiledmapFolder`（`/Tiledmap_Stage/`）・レシピ `_tiledmap.cs`・`s05`・`s06`・`title_tiledmap` の書き出し先・`mapshot.ps1` の説明が古い名前のまま。**S01〜S09 からタイトルへ戻ると、専用の `Title_Tiledmap` ではなく元の `Title` へ戻る**、レシピを流すと古いフォルダにシーンができるおそれ。Build Settings の道は 12-04 のマージで直した（S01 が一覧から抜けていたのも足した） |
+| 低 | 🆕 シナリオ `title_newgame_continue`（12-04） | Stage1_0 の開始位置が 11-20 に動いたのに、テストの座標が 11-19 のままなので 3 件不合格（動作の不具合ではない） |
+| 低 | 🆕 `room-build/mapshot.ps1`（12-04） | `Assets/Scenes/` の直下しか探さないので、`Tiledmap_Stage/` のシーンは撮れない |
 | 低 | 🆕 Stage1_2 の追跡で、化け物の足音（moveLoopSe）が鳴っているかの確認がよく不合格になっていた（11-20、未調査） | 追跡が始まった直後は鳴っておらず、待つと化け物が止まった状態（Paused）になっていた（捕まってやり直しになったのか、動いていないのかは未確認）。ユーザーの指示で調査は保留。シナリオ `stage1_2_rescue` は「足音が設定されているか」の確認に変えた（鳴るかは耳で） |
 | 低 | 🆕 T字通路の仮の物（11-20） | シグル（NPC）の後ろ向きの絵がない（北向きも正面の絵）。左右の出口は一言だけ（部屋がない）。`Flag_TC_WestPipeOn`／`EastPipeOn` を立てる所がない。ランプ2つのときの扉・シグルの反応は未定義。歩ける範囲は仮の四角 |
 | 低 | 🆕 非表示の物の GimmickState はセーブから読まれない（11-20 書斎で気づいた） | GimmickState の Awake は表示されたときに走るので、最初から非表示の物の状態を条件（GimmickCondition）に使うと、表示されるまで最初の値のまま。条件に使う状態は表示したままの物に置くか、フラグにする（書斎の T2 調律はフラグにした） |

@@ -1,0 +1,222 @@
+# Tiledmap_Stage 第一章の前半（S04_3 → S05 → S04_3 → S06 → S04_3 → S04_2 の正面の扉 → S07 で楽器を 3 つ直す → S08）。S05・S06 は Stage1_4W・4E の写し
+scene S04_3
+save on
+wait 3
+wait until 20 !EventSequence.IsBusy
+expect eval MapArea.Clamp(new UnityEngine.Vector2(2.4f, 11f)) != new UnityEngine.Vector2(2.4f, 11f)      # まだ左へ行けない
+warp 12,12.2
+wait 0.5
+key E
+expect within 4 EventSequence.IsBusy
+wait until 50 !EventSequence.IsBusy
+warp 3.6,11
+key LeftArrow 3500
+expect within 8 UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "S05"
+wait 1
+expect within 6 DialogueManager.IsBusy
+expect talk お前がやれ
+advance all
+wait until 8 !EventSequence.IsBusy
+expect eval GameFlags.Get(UnityEditor.AssetDatabase.LoadAssetAtPath<GameFlag>("Assets/Data/Flags/Flag_4W_Entered.asset"))
+expect eval UnityEngine.GameObject.Find("止まった歌の部屋（Stage1_4W）/物/シグル（NPC。入口の壁にもたれる）").activeSelf   # 道筋つきの Find は非表示も見つけるので activeSelf で見る
+expect eval PresentationDirector.RestoreAmount < 0.01f
+expect within 5 BgmManager.Instance.CurrentEffect.pitchWobbleCents > 10f      # 音程がずれている
+# ---- 狭い通路を抜ける → 見晴らし ----
+key LeftArrow 2200
+expect within 5 UnityEngine.Object.FindAnyObjectByType<Vista>().Seen
+wait until 15 !EventSequence.IsBusy
+# ---- 音楽生物を調べる（部品が足りない） ----
+warp 8.5,6.55                           # 台座の前（調べる範囲の少し上）
+wait 0.5
+key E
+expect within 4 GameFlags.Get(UnityEditor.AssetDatabase.LoadAssetAtPath<GameFlag>("Assets/Data/Flags/Flag_4W_NeedParts.asset"))
+expect within 3 UnityEngine.Object.FindAnyObjectByType<CollectSlotsView>().IsShown
+wait until 5 !EventSequence.IsBusy
+# ---- 部品 3 つ ----
+warp 4.6,10.05                           # 本棚の前
+wait 0.5
+key E
+expect within 3 UnityEngine.Object.FindAnyObjectByType<CollectSlotsView>().FilledCount == 1
+wait until 4 !EventSequence.IsBusy
+warp 12.8,5.35                           # がれきの前
+wait 0.5
+key E
+expect within 3 UnityEngine.Object.FindAnyObjectByType<CollectSlotsView>().FilledCount == 2
+wait until 4 !EventSequence.IsBusy
+warp 12.4,10.85                          # 管のそば（奥の右）
+wait 0.5
+key E
+expect within 3 UnityEngine.Object.FindAnyObjectByType<CollectSlotsView>().FilledCount == 3
+wait until 4 !EventSequence.IsBusy
+# ---- はめる（長押し）→ 調律 ----
+warp 8.5,6.55
+wait 0.5
+key E
+wait 1.4                                 # 寄るカメラのあとに手の動作が始まる
+key E 3200
+expect within 8 GameFlags.Get(UnityEditor.AssetDatabase.LoadAssetAtPath<GameFlag>("Assets/Data/Flags/Flag_4W_Fixed.asset"))
+expect within 6 UnityEngine.Object.FindAnyObjectByType<WorldSong>().IsSinging
+expect within 8 PresentationDirector.RestoreAmount > 0.99f
+expect within 8 BgmManager.Instance.CurrentEffect.pitchWobbleCents < 1f       # 曲がそろう
+wait 2
+wait until 25 !EventSequence.IsBusy
+expect flag Flag_4W_SigleLeft on
+expect flag Flag_TC_WestPipeOn on
+expect eval UnityEngine.AudioListener.volume > 0.99f
+# ---- ロードしても困らないか ----
+reload
+wait 2
+expect eval PresentationDirector.RestoreAmount > 0.99f
+expect within 4 UnityEngine.Object.FindAnyObjectByType<WorldSong>().IsSinging
+expect eval UnityEngine.GameObject.Find("止まった歌の部屋（Stage1_4W）/物/台座（音楽生物）/音楽生物/直った姿").activeSelf
+expect eval !UnityEngine.GameObject.Find("止まった歌の部屋（Stage1_4W）/物/シグル（NPC。入口の壁にもたれる）").activeSelf
+expect eval !UnityEngine.Object.FindAnyObjectByType<CollectSlotsView>().IsShown
+# ---- 東の出口 → T字通路 ----
+warp 19.4,6.2                            # 通路の東の端の手前
+key RightArrow 2000
+expect within 8 UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "S04_3"   # wait scene は Stage1_4W にも当たるので名前で見る
+
+wait 3
+wait until 20 !EventSequence.IsBusy
+expect eval PlayerSwitchManager.Instance.Noah.transform.position.x < 5f      # 左の廊下に戻る
+expect eval MapArea.Clamp(new UnityEngine.Vector2(21.6f, 11f)) == new UnityEngine.Vector2(21.6f, 11f)      # 右が通れる
+reload
+wait 3
+wait until 20 !EventSequence.IsBusy
+expect scene S04_3
+expect eval MapArea.Clamp(new UnityEngine.Vector2(21.6f, 11f)) == new UnityEngine.Vector2(21.6f, 11f)
+warp 20.4,11
+key RightArrow 3500
+expect within 8 UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "S06"
+wait 1
+wait until 6 !EventSequence.IsBusy
+expect eval UnityEngine.GameObject.Find("水の部屋（Stage1_4E）/物/ハーモニカの音楽生物").GetComponent<VisibleSound>().IsActive
+expect within 6 UnityEngine.GameObject.Find("水の部屋（Stage1_4E）/物/ハーモニカの音楽生物").GetComponent<VisibleSound>().PulseCount > 0   # 泣き声に合わせて水たまりが震える
+expect eval UnityEngine.GameObject.Find("水の部屋（Stage1_4E）/物/ハーモニカの音楽生物/絵").GetComponent<ColorRestoreTarget>().Value < 0.01f
+# ---- 近づくと泣き声が大きくなる ----
+warp 13.6,6.6                            # ハーモニカの手前（調べる範囲の少し上）
+expect within 3 UnityEngine.GameObject.Find("水の部屋（Stage1_4E）/物/ハーモニカの音楽生物").GetComponent<VisibleSound>().CurrentVolume > 0.3f
+wait 0.5
+# ---- こする（6 回）----
+key E
+wait 1.4                                 # 寄るカメラのあとに手の動作
+key E
+wait 0.55
+key E
+wait 0.55
+expect within 2 UnityEngine.GameObject.Find("水の部屋（Stage1_4E）/物/ハーモニカの音楽生物/絵").GetComponent<ColorRestoreTarget>().Value > 0.2f   # 少しずつきれいになる
+key E
+wait 0.55
+key E
+wait 0.55
+key E
+wait 0.55
+key E
+expect within 6 GameFlags.Get(UnityEditor.AssetDatabase.LoadAssetAtPath<GameFlag>("Assets/Data/Flags/Flag_4E_Washed.asset"))
+expect within 5 !UnityEngine.GameObject.Find("水の部屋（Stage1_4E）/物/ハーモニカの音楽生物").GetComponent<VisibleSound>().IsActive   # 泣き止む
+expect within 8 DialogueManager.IsBusy
+expect talk 、、、
+advance all
+wait until 10 !EventSequence.IsBusy
+expect eval UnityEngine.GameObject.Find("水の部屋（Stage1_4E）/物/ハーモニカの音楽生物/絵").GetComponent<ColorRestoreTarget>().Value > 0.99f
+expect eval GameFlags.Get(UnityEditor.AssetDatabase.LoadAssetAtPath<GameFlag>("Assets/Data/Flags/Flag_TC_EastPipeOn.asset"))
+# ---- ロードしても困らないか ----
+reload
+wait 2
+expect eval !UnityEngine.GameObject.Find("水の部屋（Stage1_4E）/物/ハーモニカの音楽生物").GetComponent<VisibleSound>().IsActive
+expect within 3 UnityEngine.GameObject.Find("水の部屋（Stage1_4E）/物/ハーモニカの音楽生物/絵").GetComponent<ColorRestoreTarget>().Value > 0.99f
+expect eval !UnityEngine.GameObject.Find("水の部屋（Stage1_4E）/物/ハーモニカの音楽生物/涙").activeSelf
+# ---- 去る：通路に入ると、後ろで一度だけ光る → 西の出口 ----
+warp 6.4,5.2                             # 洗い場の西の端
+key LeftArrow 700
+expect within 4 GameFlags.Get(UnityEditor.AssetDatabase.LoadAssetAtPath<GameFlag>("Assets/Data/Flags/Flag_4E_GlowSeen.asset"))
+key LeftArrow 2200
+expect within 8 UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "S04_3"
+
+wait 3
+wait until 40 !EventSequence.IsBusy
+expect eval UnityEngine.GameObject.Find("左のバルブ（回る）") != null && UnityEngine.GameObject.Find("右のバルブ（回る）") != null
+warp 12,8.4
+key DownArrow 2500
+expect within 8 UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "S04_2"
+wait 3
+wait until 40 !EventSequence.IsBusy
+reload
+wait 3
+wait until 20 !EventSequence.IsBusy
+expect scene S04_2
+expect eval HeldLantern.Amount > 0.9f
+expect eval UnityEngine.GameObject.Find("ランタン（置く）") == null
+expect eval MapArea.Clamp(new UnityEngine.Vector2(22f, 14.4f)) == new UnityEngine.Vector2(22f, 14.4f)      # 2 つ直すと北の扉が開く
+warp 22,14.4
+key UpArrow 1500
+expect within 8 UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "S07"
+wait 3
+wait until 20 !EventSequence.IsBusy
+warp 39,11
+wait 0.5
+key E
+expect within 4 EventSequence.IsBusy
+wait until 15 !EventSequence.IsBusy
+expect flag Flag_S07_Done off
+warp 9,10
+wait 0.6
+key E
+expect within 4 EventSequence.IsBusy
+wait 3
+key E 11000
+wait until 30 !EventSequence.IsBusy
+warp 26.2,11.2
+wait 0.6
+key E
+wait 2
+wait until 10 !EventSequence.IsBusy
+expect flag Flag_S07_Clapper on
+warp 24,10
+wait 0.6
+key E
+expect within 4 EventSequence.IsBusy
+wait 3
+key E 11000
+wait until 30 !EventSequence.IsBusy
+warp 35.6,10.2
+wait 0.6
+key E
+expect within 4 EventSequence.IsBusy
+wait 3
+key E
+wait 0.6
+key E
+wait 0.6
+key E
+wait 0.6
+key E
+wait 0.6
+key E
+wait 0.6
+key E
+wait 0.6
+key E
+wait 0.6
+key E
+wait 0.6
+wait until 30 !EventSequence.IsBusy
+reload
+wait 3
+wait until 20 !EventSequence.IsBusy
+expect flag Flag_S07_Drum on
+expect flag Flag_S07_Bell on
+expect flag Flag_S07_Flute on
+warp 39,11
+wait 0.5
+key E
+expect within 30 UnityEngine.Object.FindAnyObjectByType<Chorus>().IsSinging
+wait until 60 !EventSequence.IsBusy
+expect flag Flag_Sigle_Joined on
+warp 39,12.4
+key UpArrow 1500
+expect within 8 UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "S08"
+reload
+wait 2
+expect scene S08
+expect no-error

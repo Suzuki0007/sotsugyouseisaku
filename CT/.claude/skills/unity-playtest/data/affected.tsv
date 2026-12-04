@@ -30,6 +30,8 @@ Assets/Script/Intaract/**	shosai,corridor,stage1_2_rescue	調べる
 Assets/Script/Item/**	shosai,stage1_2_rescue	アイテム
 Tests/Baselines/**	-	見た目の基準画像（作り直したシナリオはその場で流している）
 Assets/Data/Map/**	mapchip_beach,mapchip_tower,mapchip_staging	マップの土台・小物・部屋のテーマのデータ
+Assets/Script/Se/Chorus.cs	tiledmap_ch1_b	声を合わせる
+Assets/Script/Se/ChorusEventAction.cs	tiledmap_ch1_b	部品「声を合わせる」
 Assets/Script/Event/Actions/CharacterVisibleEventAction.cs	stage2_rest	キャラを隠す・見せる（眠るノア）
 Assets/Script/Map/Look/PulseFx.cs	stage1_4e,stage2_rest	小さな揺れの土台（水面の輪・物の震え）
 Assets/Script/Map/Look/VisibleSound.cs	stage1_4e	音の見える揺れ（ハーモニカの泣き声）

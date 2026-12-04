@@ -40,6 +40,9 @@ public class SubtitleEventAction : EventAction
 
         [InspectorName("映画（中央より少し下に大きな太字。名前なし）")]
         Movie = 1,
+
+        [InspectorName("こもった（映画と同じ場所。うしろの字ほど薄くなる）")]
+        Muffled = 2,
     }
 
     //=====================================================================
@@ -137,7 +140,7 @@ public class SubtitleEventAction : EventAction
 
         if(hideAtEnd && cinema != null)
         {
-            if(style == Style.Movie) { cinema.HideMovieSubtitle(MovieFadeTime); }
+            if(IsMovie) { cinema.HideMovieSubtitle(MovieFadeTime); }
             else { cinema.HideSubtitle(FadeTime); }
         }
     }
@@ -147,7 +150,7 @@ public class SubtitleEventAction : EventAction
 
     private void ShowText(CinemaMode cinema, string body)
     {
-        if(style == Style.Movie) { cinema.ShowMovieSubtitle(body, MovieFadeTime); }
+        if(IsMovie) { cinema.ShowMovieSubtitle(MovieBody(body), MovieFadeTime); }
         else { cinema.ShowSubtitle(SpeakerName(), SpeakerColor(), body, FadeTime); }
     }
 
@@ -155,9 +158,25 @@ public class SubtitleEventAction : EventAction
     // 補助
     //=====================================================================
 
+    private bool IsMovie => style == Style.Movie || style == Style.Muffled;
+
+    /// <summary> 「こもった」なら、うしろの字ほど薄くする（声が遠のく。字は全部読める） </summary>
+    private string MovieBody(string body)
+    {
+        if(style != Style.Muffled || string.IsNullOrEmpty(body)) { return body; }
+        var sb = new System.Text.StringBuilder(body.Length * 14);
+        for(int i = 0; i < body.Length; i++)
+        {
+            float t = body.Length < 2 ? 0.0f : i / (float)(body.Length - 1);
+            int alpha = Mathf.RoundToInt(Mathf.Lerp(200.0f, 70.0f, t));
+            sb.Append("<alpha=#").Append(alpha.ToString("X2")).Append('>').Append(body[i]);
+        }
+        return sb.ToString();
+    }
+
     private void ShowLine(CinemaMode cinema, DialogueData.Line line)
     {
-        if(style == Style.Movie) { cinema.ShowMovieSubtitle(line.text, MovieFadeTime); return; }
+        if(IsMovie) { cinema.ShowMovieSubtitle(MovieBody(line.text), MovieFadeTime); return; }
         Color color = line.character != null ? line.character.NameColor : Color.white;
         cinema.ShowSubtitle(line.DisplayName, color, line.text, FadeTime);
     }
