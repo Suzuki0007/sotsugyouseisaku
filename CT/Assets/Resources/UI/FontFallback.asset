@@ -1,0 +1,16 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6d89aa9ac8a0e154a882d2d7000fd4dd, type: 3}
+  m_Name: FontFallback
+  m_EditorClassIdentifier: Assembly-CSharp::FontFallback
+  main: {fileID: 11400000, guid: 12d7602ad854ebe4f8af0a34a399a4f8, type: 2}
+  source: {fileID: 12800000, guid: 9d0ecb11a3162c4419f9fdba63883fef, type: 3}

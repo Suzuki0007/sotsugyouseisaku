@@ -3,6 +3,4 @@
 # 通ったら「[FIXED?]」と出るので、この表から消す。直したら消す。理由と日付を書く（code-map の問題点と同じ内容）。
 # 1 列目：シナリオの名前　2 列目：その行（シナリオに書いたとおり。行の後ろの「  # メモ」は除く）　3 列目：理由
 scenario	line	reason
-title_newgame_continue	expect near -115.58,17.99 1.0	12-04 前から：Stage1_0 の開始位置が 11-20 に動いたのに座標が古い（code-map 問題点。動作の不具合ではない）
 title_tiledmap	expect scene Title_Tiledmap	12-04：kura さんのフォルダ名の変更（Tiledmap_Stage → babel_Stage）が GameSession に入っていない（code-map 問題点。kura さんに任せる）
-stage2_rest	expect eval !PlayerSwitchManager.Instance.Noah.GetComponentInChildren<UnityEngine.SpriteRenderer>().enabled	12-03 から：着いて 1 秒後の確かめが早すぎる（直接再生では隠れている。code-map 問題点）

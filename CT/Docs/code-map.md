@@ -200,7 +200,7 @@
 | `Save/` | `Save.cs`（スロット・仮置き・確定・書き込み。`AutoSlot`＝オートセーブ枠、`Write` はいつもオートセーブ枠へ、手動は `SaveToSlot`）、`AutoSave.cs`（旧ファイルの引き継ぎ・エディタでの直接再生。**終了時・シーン読み込み時の書き込みはやめた**）、`GameSession.cs`（はじめから・つづきから・タイトルへ・プレイ時間・再開場所の記録・`AutoSaveAt`／`AutoSaveOnArrival`・`AutoSaved` イベント）、`AutoSaveEventAction.cs`（イベントの部品「オートセーブ」：今の位置か指定した場所を再開位置にしてオートセーブ枠へ書く）、`AutoSaveIndicator.cs`（オートセーブしたとき右上に「オートセーブしました」。自動生成）、`SaveSlotInfo.cs`（Meta キーとスロットの概要）、`PlayTimeCounter.cs` |
 | `Title/` | `TitleMenu.cs`（タイトル画面）、`SaveSlotButton.cs`（スロット1つ分の表示。オートセーブ枠は「オートセーブ」）、`ReturnToTitleButton.cs`（ボタンからタイトルへ）、🛠`Editor/TitleSceneBuilder.cs`（Title.unity を作る） |
 | `UI/GameMenu/`（メニューに「メモ」：`noteButton`、`NoteBook.OpenList`）  | `GameMenu.cs`（Tab のメニュー：アイテム・ロード・タイトルへ、セーブポイントからのセーブの流れ、メッセージ）、🛠`Editor/GameMenuBuilder.cs`（`Resources/UI/GameMenu.prefab` を作る） |
-| `UI/Common/` | `SaveSlotPanel.cs`（セーブデータ選択画面。NewGame / Continue / Load / Save。一番上にオートセーブ枠の行を実行中に複製して足す〔セーブのときは出さない・はじめからはこの行だけ〕。`AnySaveExists`）、`MenuKeyboardNav.cs`（ボタンの並びをキーボードで選ぶ：最初のボタンを選ぶ・↑↓で回る・外れたらキーで戻す・選ばれた色。SceneGameOver の Canvas に付けた）、`ConfirmDialog.cs`（はい／いいえ。左右移動は2つの間だけ）、`UISubmitKeys.cs`（UI の決定に Space を足す・キー操作で選択が動いたら選択の SE。起動時に自動生成）、`UISound.cs` / `UISoundSettings.cs`（UI の効果音。`Resources/UISounds.asset`）、`UIButtonSound.cs`（ボタンに付けると押したときに鳴る）、🛠`Editor/UISoundGenerator.cs`（仮の電子音を `Assets/SE/UI/` に作る）、`PlaceNameTable.cs`（場所の表示名、`Resources/PlaceNames.asset`）、🛠`Editor/MenuUIBuilder.cs`（メニュー系 UI を作る共通処理） |
+| `UI/Common/` | `SaveSlotPanel.cs`（セーブデータ選択画面。NewGame / Continue / Load / Save。一番上にオートセーブ枠の行を実行中に複製して足す〔セーブのときは出さない・はじめからはこの行だけ〕。`AnySaveExists`）、`MenuKeyboardNav.cs`（ボタンの並びをキーボードで選ぶ：最初のボタンを選ぶ・↑↓で回る・外れたらキーで戻す・選ばれた色。SceneGameOver の Canvas に付けた）、`ConfirmDialog.cs`（はい／いいえ。左右移動は2つの間だけ）、`UISubmitKeys.cs`（UI の決定に Space を足す・キー操作で選択が動いたら選択の SE。起動時に自動生成）、`UISound.cs` / `UISoundSettings.cs`（UI の効果音。`Resources/UISounds.asset`）、`UIButtonSound.cs`（ボタンに付けると押したときに鳴る）、🛠`Editor/UISoundGenerator.cs`（仮の電子音を `Assets/SE/UI/` に作る）、`PlaceNameTable.cs`（場所の表示名、`Resources/PlaceNames.asset`）、🛠`Editor/MenuUIBuilder.cs`（メニュー系 UI を作る共通処理）、`FontFallback.cs`（12-04。**文字の予備**：ふだんの文字のデータ `NotoSansJP-Regular SDF` を静的にし、ない文字は起動のたびに同じ .ttf・同じ設定で作る保存しない予備〔DontSave〕で描く＝遊んでもフォントのファイルが変わらない。設定 `Resources/UI/FontFallback.asset`）、🛠`Editor/FontFallbackEditor.cs`（再生していないときも予備を付ける・文字のデータを保存する直前に予備を外す〔`FontFallbackSaveGuard`〕・Tools > 素材 > 文字のデータに文字を足す〔会話の CSV・シーン・データ・スクリプトの日本語のうち足りない物を足して保存〕） |
 | `SavePoint/` | `SavePoint.cs`（調べるとセーブ。Intaractable。戦闘エリアの戦闘中はセーブできない）、🛠`Editor/SavePointCreator.cs`（Hierarchy 右クリック > セーブポイント） |
 | `Common/InputBlock.cs` | プレイヤーの操作を止める判定（会話・暗転・アイテム画面・イベント・メニュー・謎解きの画面・シネマ演出の字幕・1枚絵のキー待ち） |
 | `Intaract/Intaractable.cs` | 「調べる」の基底（範囲に入って E）。範囲の中のプレイヤーを覚え、**操作中のキャラだけ**を player にする（ついてくる相棒・待たせている相棒には反応しない。キャラを切り替えると入れ直す）。`OnPlayerEnter` / `OnPlayerExit` も操作中のキャラだけ（謎解き段階3） |
@@ -273,7 +273,7 @@
 | `Fps/Fps.cs` | 60fps 固定（各シーンに配置） |
 | `Debug/CircleDebugRenderer.cs` | 円のデバッグ表示 |
 | `Debug/PerfMonitor.cs` | （11-13）性能の計測。エディタと Development Build だけで自動で作られる（シーンをまたぐ）。画面右上に FPS・処理時間（PlayerLoop − 60fps の待ち）・スクリプトの時間・メモリ・1フレームの確保・ドローコール（F3 で切り替え、PlayerPrefs `Debug_PerfOverlay`）。`BeginRecord`／`EndRecord`（毎フレームの値を記録して中央値・p95・スパイクなどを1行に）・`Snapshot`／`CollectNow`（メモリと読み込まれている物の数）。Claude の `unity-playtest/scripts/perf.ps1` が使い、結果は `PerfLog/perf.csv`・`leak.csv`。**エディタでは GC の確保にエディタの分も入る**（ゲームの分だけは perf.ps1 がプロファイラの PlayerLoop で測る） |
-| `Debug/Editor/ScenarioRunner.cs`（11-28） | **テストシナリオの実行役**（エディタ専用・Claude の道具）。`unity-playtest/scripts/scenario.ps1` がシナリオの残りの行と C# の式（ラムダ）を 1 回の eval で渡し、`EditorApplication.update` で 1 行ずつ進め、結果を `%TEMP%\ct_scenario_<名前>.txt` に書く。エラーは `Application.logMessageReceivedThreaded` で数える。`expect looks`（192×108 に縮めて `Tests/Baselines/<名前>.png` と比べる・違う所を赤くした画像）。前の実行役は `scenario_legacy.ps1`。12-04：区切り `mark`（セーブの中身をリフレクションで読んで書く。`Save.cs` は変えない）と `resume`（`-From`。オートセーブ枠に写して `GameSession.Continue`）、速く進める `-Speed`／`speed`（`Time.timeScale` は 1 か自分の値のときだけ書く・`key` の間は等速）、前から落ちている行（`Tests/known_failures.tsv`）は KNOWN で数えない |
+| `Debug/Editor/ScenarioRunner.cs`（11-28） | **テストシナリオの実行役**（エディタ専用・Claude の道具）。`unity-playtest/scripts/scenario.ps1` がシナリオの残りの行と C# の式（ラムダ）を 1 回の eval で渡し、`EditorApplication.update` で 1 行ずつ進め、結果を `%TEMP%\ct_scenario_<名前>.txt` に書く。エラーは `Application.logMessageReceivedThreaded` で数える。`expect looks`（192×108 に縮めて `Tests/Baselines/<名前>.png` と比べる・違う所を赤くした画像）。前の実行役は `scenario_legacy.ps1`。12-04：区切り `mark`（セーブの中身をリフレクションで読んで書く。`Save.cs` は変えない）と `resume`（`-From`。オートセーブ枠に写して `GameSession.Continue`）、速く進める `-Speed`／`speed`（`Time.timeScale` は 1 か自分の値のときだけ書く・`key` の間は等速）、前から落ちている行（`Tests/known_failures.tsv`）は KNOWN で数えない。`wait 秒` は `-Speed` でも本当の秒数。カメラの跳びの見張り `camera watch`／`expect camera-smooth`（1 フレームの動きの最大と縦横比の変わり方。warp のあとの最初の大きな動き・暗転の間・カメラが変わったときは数えない） |
 | `StateMachine/`（StateMachine / IState / State）、`ComponentBase/ComponentBase.cs` | △ どこからも使われていない |
 | `kari/player/`（kari_player / kari_player2 / kari_player_test） | △ 仮プレイヤー。シーンでは未使用（StageDarkness がプレイヤー探しの予備に kari_player_test を参照） |
 
@@ -339,7 +339,6 @@
 | 低 | `UI/GameMenu/GameMenu.cs` | ゲームオーバー画面・タイトルでは開かない（プレイヤーがいるシーンだけ）。ゲームパッド操作は未対応（キーボード・マウスのみ） |
 | 低 | `Scenes/Stage1.unity`、`Stage2.unity`、`SampleScene.unity` | Build Settings から外した古いシーン（ファイルは残っている）。Stage1 / Stage2 は開くと「Creating missing Rigidbody2D / PlayerMovement」が出る。不要なら削除してよい |
 | 低 | `Title/TitleMenu.cs` | 再開場所のない旧セーブ（引き継いだスロット1）は「場所不明」と表示され、つづきからは最初のステージ（First Scene）から始まる |
-| 低 | 会話フォント `NotoSansJP-Regular SDF` | Dynamic + Multi Atlas にしたので文字は足りるようになったが、エディタで再生すると新しい文字がアセットに追加され、フォントアセットに差分が出ることがある（コミットしてよい） |
 | 低 | `Health` を使うクラス（`NoahDead`、`EnemyDead`） | Awake で Health がなければ Log だけ出し、OnEnable で NullReferenceException |
 | 低 | `Spawner/Player/PlayerPartySpawner.cs` Awake | 参照が足りなくてもエラーを出すだけで、Start に進んで NullReferenceException |
 | 低 | `Behavior/Enemy/EnemyShotAction.cs` | `EnemyShooter` がないと Log のあと OnUpdate で NullReferenceException |
@@ -424,7 +423,7 @@
 - `BulletPoolBase` が上限超えの弾の GameObject を消さない／`PlayerBulletPool` が弾にプールを渡しておらず弾が増え続ける → 修正。
 - 出現位置の Sigle 用の位置が効かない → 効くように（そこから歩いて付いてくる）。
 - 「続きから」がない・セーブが1つ・再開位置を記録しない → タイトル画面とスロット3つ（再開位置・プレイ時間・保存日時つき）。
-- 会話フォントの文字が足りない（アトラスが満杯）→ NotoSansJP-Regular SDF の Multi Atlas Textures をオン。
+- 会話フォントの文字が四角になる → `Resources/UI/FontFallback.asset` の「ふだんの文字のデータ」「元のフォント」が入っているか（12-04 から文字のデータは静的・ない文字は予備で描く）。
 - シグルが撃てない（SigleShooter なし・OnShot 未接続・Target Camera が空）→ プレハブに SigleShooter、`PlayerInput.Update` で左クリックを直接読む、カメラが空ならメインカメラ。
 - シグルに Health がない（ダメージなし・BGM の HP 条件が効かない）→ **2人で体力を共有**（`Health.ShareWith`）。謎解き段階0で「一緒＝シグルの体力を共有、離れる＝別々」に変更。
 - シグル操作中も Space / R でノアの攻撃が出る → 操作中のキャラだけが攻撃する（謎解き段階0）。

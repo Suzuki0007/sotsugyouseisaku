@@ -7,11 +7,11 @@ button SlotAuto                 # オートセーブの枠
 button YesButton                # 前のデータがあるときの「上書きしますか？」（なければ何もしない）
 wait scene Stage1_0
 expect scene Stage1_0
-expect near -115.58,17.99 1.0   # 船の上（出現位置 Start_Boat）から始まる
+expect near -115.2,12.4 1.0     # 船の上（出現位置 Start_Boat。海の上）から始まる（12-04 に座標を今の位置へ）
 wait 2
 advance all                     # OP
 expect flag Flag_OP_Done on
-expect near -115.58,17.99 1.0   # OP のあとも船の上
+expect near -115.2,21.6 1.0     # OP のあとは小舟から降りて砂の上（op.txt と同じ）
 title
 expect scene Title
 eval UnityEngine.Object.FindAnyObjectByType<TitleMenu>().OpenContinue(); return "open";
@@ -20,5 +20,5 @@ wait scene Stage1_0
 expect scene Stage1_0
 wait 1
 expect idle                     # OP が繰り返さない
-expect near -115.58,17.99 1.0   # OP の最後のオートセーブ＝船の上から再開
+expect near -115.2,21.6 1.0     # OP の最後のオートセーブ＝砂の上から再開
 expect no-error

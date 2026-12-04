@@ -79,9 +79,54 @@ public static class ScenarioRunner
         stopOnFail = false; updateBaselines = false; resumeAt = 0;
         passCount = 0; failCount = 0; errorCount = 0; knownCount = 0;
         speed = 1f; speedNow = 1f; holdSpeed = false;
+        CameraReset(false);
     }
 
     private static int knownCount;
+
+    //===================================================================
+    // カメラの跳び（camera watch / expect camera-smooth。12-04）
+    //===================================================================
+    // 12-04 の不具合：演出の場面から操作に戻る最後のフレームで、カメラが 3 マスほど跳び、写す範囲（4:3）が横に広がった。
+    // 見張っている間、1 フレームごとのカメラの動きの最大と、写す範囲の縦横比の変わり方を覚える。
+    // warp・シーンの読み込み・ロードは跳んで当然なので、その直後の 1 回は数えない
+    private static bool camWatch;
+    private static bool camSkip = true;
+    private static Vector3 camLast;
+    private static float camMaxStep, camAspect0, camAspectMaxDiff;
+    private static string camMaxWhere = "";
+    private static int camFrame = -1;
+    private static Camera camLastCam;
+    private static bool camWarpPending;
+
+    private static void CameraSample()
+    {
+        if(!camWatch) { return; }
+        if(Time.frameCount == camFrame) { return; }    // エディタの update は 1 フレームに何回も来ることがある
+        camFrame = Time.frameCount;
+        Camera c = Camera.main;
+        // シーンの読み込み・ロード（暗転の間）・カメラが別の物になった（新しいシーン）ときも跳んで当然
+        if(c == null || SceneFader.IsBusy || c != camLastCam) { camSkip = true; camLastCam = c; if(c == null) { return; } }
+        Vector3 p = c.transform.position;
+        if(camSkip) { camSkip = false; camLast = p; if(camAspect0 <= 0f) { camAspect0 = c.aspect; } return; }
+        float d = Vector2.Distance(p, camLast);
+        if(camWarpPending)
+        {
+            // ワープのあと：カメラがプレイヤーに追いついたら（または大きく跳んだら）ここからふつうに数える
+            var m = PlayerSwitchManager.Instance;
+            bool near = m != null && m.CurrentPlayer != null && Vector2.Distance(p, m.CurrentPlayer.transform.position) < 1.0f;
+            if(d > 0.3f || near) { camWarpPending = d <= 0.3f && !near; camLast = p; return; }
+        }
+        if(d > camMaxStep) { camMaxStep = d; camMaxWhere = camLast.ToString("F2") + " -> " + p.ToString("F2") + " (frame " + Time.frameCount + ")"; }
+        float ad = Mathf.Abs(c.aspect - camAspect0);
+        if(ad > camAspectMaxDiff) { camAspectMaxDiff = ad; }
+        camLast = p;
+    }
+
+    private static void CameraReset(bool on)
+    {
+        camWatch = on; camSkip = true; camMaxStep = 0f; camAspect0 = 0f; camAspectMaxDiff = 0f; camMaxWhere = ""; camFrame = -1; camLastCam = null; camWarpPending = false;
+    }
 
     //===================================================================
     // 始める・終える
@@ -99,6 +144,7 @@ public static class ScenarioRunner
         stopOnFail = stopAtFirstFail;
         passCount = 0; failCount = 0; errorCount = 0; knownCount = 0;
         speed = Mathf.Max(1f, timeScale); speedNow = speed; holdSpeed = false;
+        CameraReset(false);
         errorSamples.Clear();
         File.WriteAllText(outPath, "", new UTF8Encoding(false));
         Health.PlayerInvincible = invincible;
@@ -172,6 +218,7 @@ public static class ScenarioRunner
         if(!running) { return; }
         PlayFocusSwitch.KeepForeground();
         if(speed > 1f) { ApplySpeed(WantSpeed); }
+        CameraSample();
         if(EditorApplication.timeSinceStartup < resumeAt) { return; }
         bool more;
         try { more = routine.MoveNext(); }
@@ -278,6 +325,7 @@ public static class ScenarioRunner
         switch(st.cmd)
         {
             case "scene":
+                camSkip = true;
                 SceneManager.LoadScene(a);
                 yield return 0.8;
                 foreach(var w in WaitUntil(() => SceneManager.GetActiveScene().name == a && Ready(), 30)) { yield return w; }
@@ -288,6 +336,11 @@ public static class ScenarioRunner
                 break;
             case "mark":
                 Info(st, SaveMark(a.Trim()));
+                break;
+            case "camera":
+                // camera watch：ここからカメラの跳びを見張る（expect camera-smooth で確かめる）／camera off：やめる
+                CameraReset(a.Trim() != "off");
+                Info(st, camWatch ? "camera watch on" : "camera watch off");
                 break;
             case "resume":
             {
@@ -334,6 +387,9 @@ public static class ScenarioRunner
                 var xy = a.Split(',');
                 var pos = new Vector3(F(xy[0]), F(xy[1]), 0f);
                 PlayerSwitchManager.Instance.Warp(pos, pos);
+                // ワープは跳んで当然：このあと最初の大きな動き（カメラが追いつく）1 回は数えない
+                // （カメラは遅れて一度に跳ぶことがある。12-04 の広間では 1 秒以上あとだった）
+                camSkip = true; camWarpPending = true;
                 yield return 0.3;
                 break;
             }
@@ -543,8 +599,9 @@ public static class ScenarioRunner
                 break;
             }
             default:
-                // 決まった秒数の待ちはゲームの時間：速く進めているなら、その分だけ短く待つ
-                yield return F(head) / speedNow;
+                // 決まった秒数の待ちは本当の秒数のまま（12-04：-Speed で短くすると、本当の時間で動く物〔文字の表示・暗転・
+                // カメラワーク〕が間に合わず full_run・corridor が落ちた。速くなるのは条件で待つ行〔within・until・advance〕）
+                yield return F(head);
                 break;
         }
     }
@@ -666,6 +723,18 @@ public static class ScenarioRunner
                     last = len;
                 }
                 Record(st, LooksCompare(name, shot, tol, out string detail), detail);
+                break;
+            }
+            case "camera-smooth":
+            {
+                // expect camera-smooth [1 フレームに動いてよい距離 既定 1.5] [縦横比の変わってよい差 既定 0.02]
+                var q = Split(rest);
+                float maxStep = q.Length > 0 ? F(q[0]) : 1.5f;
+                float maxAspect = q.Length > 1 ? F(q[1]) : 0.02f;
+                if(!camWatch) { Record(st, false, "camera watch is off (write 'camera watch' before)"); break; }
+                bool ok = camMaxStep <= maxStep && camAspectMaxDiff <= maxAspect;
+                Record(st, ok, "max step " + camMaxStep.ToString("F2") + (camMaxWhere != "" ? " at " + camMaxWhere : "") + ", aspect diff " + camAspectMaxDiff.ToString("F3"));
+                CameraReset(true);
                 break;
             }
             case "within":

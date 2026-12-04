@@ -21,6 +21,7 @@ wait until 15 DialogueManager.Instance != null && DialogueManager.Instance.IsTal
 expect talk あれが、塔          # 着いたら塔の全景スチル
 advance all
 expect flag Flag_Land_TowerStill on
+mark s1_1                                # ここから流し直せる（-From）
 warp -115.2,20.6                # 鐘の言い伝え（OP_03）の帯の手前
 key UpArrow 1500
 wait 1
@@ -43,6 +44,7 @@ wait 2
 expect talk 閉めた              # 扉を閉める（OP_02k）
 advance all                     # → 頭痛 → 暗い → ランタンを取ろう
 expect idle
+mark s1_2                                # ここから流し直せる（-From）
 warp -107.25,14.9               # ランタンの前
 wait 1
 key E
@@ -52,6 +54,7 @@ wait 2
 advance all                     # 助けられる → 帰れ → シグルが扉A を壊して先へ（合流しない）
 expect flag Flag_Sigle_Joined off
 expect flag Flag_Shosai_DoorABroken on
+mark rescued                                # ここから流し直せる（-From）
 warp -128.3,16.1                # 扉A に入る → 書斎（Stage1_3）へ
 wait scene Stage1_3
 expect scene Stage1_3

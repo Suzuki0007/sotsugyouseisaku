@@ -3,7 +3,7 @@
 scene Stage2_Rest
 save on
 wait 1
-expect eval !PlayerSwitchManager.Instance.Noah.GetComponentInChildren<UnityEngine.SpriteRenderer>().enabled   # 眠っている間は立ち姿を隠す
+expect within 3 !PlayerSwitchManager.Instance.Noah.GetComponentInChildren<UnityEngine.SpriteRenderer>().enabled   # 眠っている間は立ち姿を隠す
 wait 3
 capture stage2_rest_sleep
 expect within 20 GameFlags.Get(UnityEditor.AssetDatabase.LoadAssetAtPath<GameFlag>("Assets/Data/Flags/Flag_2R_Woke.asset"))

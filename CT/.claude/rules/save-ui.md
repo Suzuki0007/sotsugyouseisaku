@@ -44,7 +44,7 @@ ID が空のときは階層パスでセーブする物が多い（名前や親�
 - ウィンドウは 16:9（ビルドは 1920×1080 フルスクリーン）。**マップは中央の 4:3**（`Camera/MapCameraAspect`、FocusCamera のカメラに自動で付く）、UI は画面全体を使ってよい（4:3 に収めなくてよい）。
 - Screen Space - Overlay の Canvas はすべて **Scale With Screen Size・1920×1080・Match 0.5** にそろえる。HP（`LifeUI`）は左上固定（anchor 0,1）。
 - 会話の枠（DialoguePanel）は幅 1600×高さ 260、画面の下の中央（下から 40）。立ち絵の枠は 820×1040、画面の左下・右下の端から（`DialogueSystem.prefab` と Stage1_2 のシーンの会話画面の両方）。
-- 文字は **NotoSansJP**（TMP は `NotoSansJP-Regular SDF`＝TMP の既定、古い Text は `NotoSansJP-Regular.ttf`）。新しい UI もこれを使う。
+- 文字は **NotoSansJP**（TMP は `NotoSansJP-Regular SDF`＝TMP の既定、古い Text は `NotoSansJP-Regular.ttf`）。新しい UI もこれを使う。**12-04 から `NotoSansJP-Regular SDF` は静的（Static）**：ない文字は `FontFallback`（`Resources/UI/FontFallback.asset`）が起動のたびに作る保存しない予備で描く → 再生してもフォントのファイルは変わらない（変わっていたら何かがおかしい）。予備で毎回作る文字を減らしたいときは Tools > 素材 > 文字のデータに文字を足す（ファイルが大きくなる。足したらコミットしてよい）。Dynamic に戻さない。
 - 並び順：帯 -1000 ＜ 通常の UI ＜ 画面の暗転の幕 90 ＜ 手紙・スチルの絵 95 ＜ シネマ演出の帯と字幕 97 ＜ 会話 100 ＜ シーン遷移の暗転（最大）。
 
 ## 共通 UI（`Assets/Script/UI/Common/`）

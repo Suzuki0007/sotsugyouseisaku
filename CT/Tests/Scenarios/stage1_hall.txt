@@ -8,6 +8,7 @@ wait until 30 !EventSequence.IsBusy
 expect within 5 GameFlags.Get(UnityEditor.AssetDatabase.LoadAssetAtPath<GameFlag>("Assets/Data/Flags/Flag_Hall_Arrived.asset"))
 expect within 3 UnityEngine.GameObject.Find("シグル（奥の扉の前で待つ）") != null
 mark arrived                                # ここから流し直せる（-From arrived）
+camera watch                                # 演出の始まり・終わりでカメラが跳ばないか（12-04 の不具合：戻る瞬間に 3 マス跳んだ）
 # ---- 1 つめ（左＝止まった歌の部屋）----
 warp 8.0,8.6                                # 仮の台（左）の前
 wait 0.5
@@ -17,7 +18,9 @@ expect within 10 GameFlags.Get(UnityEditor.AssetDatabase.LoadAssetAtPath<GameFla
 expect within 20 GameFlags.Get(UnityEditor.AssetDatabase.LoadAssetAtPath<GameFlag>("Assets/Data/Flags/Flag_Hall_Stage1.asset"))      # 楽器の下の段が目覚める
 wait until 20 !EventSequence.IsBusy
 capture stage1_hall_lit1
+expect camera-smooth
 mark lit1
+camera watch
 # ---- 2 つめ（真ん中＝書斎）----
 warp 9.6,8.6                                # 仮の台（真ん中）の前
 wait 0.5
@@ -27,7 +30,9 @@ expect within 20 GameFlags.Get(UnityEditor.AssetDatabase.LoadAssetAtPath<GameFla
 wait 1
 capture stage1_hall_stage2
 wait until 20 !EventSequence.IsBusy
+expect camera-smooth
 mark lit2
+camera watch
 # ---- 3 つめ（右＝水の部屋）→ 全部直る ----
 warp 15.4,8.6                               # 仮の台（右）の前
 wait 0.5
@@ -39,6 +44,7 @@ wait until 40 UnityEngine.GameObject.Find("奥の門（開いている。扉は�
 wait 1.5
 capture stage1_hall_gate
 wait until 40 !EventSequence.IsBusy
+expect camera-smooth                        # 門が開く演出（寄る・見上げる）から戻るとき
 expect flag Flag_Hall_AllDone on
 capture stage1_hall_alldone
 expect eval UnityEngine.GameObject.Find("シグル（奥の扉の前で待つ）") == null

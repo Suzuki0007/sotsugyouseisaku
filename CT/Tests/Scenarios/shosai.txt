@@ -36,6 +36,7 @@ expect flag Flag_Shosai_Q1Clear on
 expect eval UnityEngine.GameObject.Find("書斎（Stage1_3）/物/本棚の取れる目印（仮の絵・第1問のあと取るまで）").activeSelf   # 2か所とも光っている
 expect eval UnityEngine.GameObject.Find("書斎（Stage1_3）/物/譜面箱の取れる目印（仮の絵・第1問のあと取るまで）").activeSelf
 expect eval !UnityEngine.GameObject.Find("書斎（Stage1_3）/物/譜面箱の鍵（仮の絵・第1問で開く）").activeSelf
+mark q1                                # ここから流し直せる（-From）
 warp 5.05,-2.6                  # 東の本棚（右下）の左側：チューニングキーだけ
 wait 1
 key E
@@ -67,6 +68,7 @@ capture shosai_peg_guide
 eval var peg = UnityEngine.Object.FindAnyObjectByType<TimpaniPeg>(); typeof(TimpaniPeg).GetMethod("Tighten", System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).Invoke(peg, null); return "tightened";
 advance all
 expect flag Flag_Shosai_T2Tuned on
+mark tuned                                # ここから流し直せる（-From）
 warp -2.4,1.85                  # 第2問：T1 → T3 → T2 → T3 → T4（T3 を2回）
 run 書斎（Stage1_3）/物/T1（32インチ・低いド）
 warp 2.2,2.05
