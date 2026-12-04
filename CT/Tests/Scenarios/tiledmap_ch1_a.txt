@@ -1,0 +1,64 @@
+# Tiledmap_Stage 序章（S01〜S04）：小舟 → 浜 → 塔 → 入口の男 → 1-2 と同じ廊下（ランタン → 影に追われる → 捕まる → 左端で助けられる）→ S04_3。ロードも
+scene S01
+save on
+wait 5
+expect eval UnityEngine.Object.FindAnyObjectByType<CinemaMode>().IsActive
+expect within 12 UnityEngine.Camera.main.orthographicSize < 4f      # 寄りが効いている
+expect eval UnityEngine.Camera.main.GetComponent<UnityEngine.Rendering.Universal.PixelPerfectCamera>() == null      # 赤字の原因を付けない
+expect within 90 UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "S02"
+wait 3
+wait until 20 !EventSequence.IsBusy
+expect eval UnityEngine.Object.FindAnyObjectByType<CinemaMode>() == null || !UnityEngine.Object.FindAnyObjectByType<CinemaMode>().IsActive
+warp 8,11.6
+wait 0.5
+key E
+expect within 4 UnityEngine.Object.FindAnyObjectByType<CinemaMode>().MovieText.Contains("歌ったという") && !UnityEngine.Object.FindAnyObjectByType<CinemaMode>().IsActive      # 調べるは帯なし
+wait until 15 !EventSequence.IsBusy
+reload
+wait 2
+wait until 20 !EventSequence.IsBusy
+expect scene S02
+warp 12,21.6
+expect within 40 UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "S03"
+expect within 60 UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "S04"
+wait 3
+wait until 15 !EventSequence.IsBusy
+warp 10,22
+expect within 6 EventSequence.IsBusy
+wait until 30 !EventSequence.IsBusy
+warp 10,29.8
+expect within 8 UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "S04_2"
+wait 3
+wait until 30 !EventSequence.IsBusy
+expect eval MapArea.Clamp(new UnityEngine.Vector2(10f, 12f)) == new UnityEngine.Vector2(10f, 12f)
+warp 22,12.6
+wait 0.5
+key E
+expect within 4 EventSequence.IsBusy
+wait until 40 !EventSequence.IsBusy
+# 逃げないと捕まる → 影が出たところから
+expect within 30 UnityEngine.Object.FindAnyObjectByType<ChaseNoah>() == null || EventSequence.IsBusy
+expect within 15 UnityEngine.Object.FindAnyObjectByType<ChaseNoah>() != null && !EventSequence.IsBusy
+key LeftArrow 11000
+expect within 4 EventSequence.IsBusy
+wait until 60 !EventSequence.IsBusy
+expect flag Flag_S04_2_Done on
+reload
+wait 3
+wait until 20 !EventSequence.IsBusy
+expect scene S04_2
+# 入り直しても：ランタンは手に持ったまま・床にはない・北の正面の扉はまだ閉じている
+expect eval HeldLantern.Amount > 0.9f
+expect eval UnityEngine.GameObject.Find("ランタン（置く）") == null
+expect eval MapArea.Clamp(new UnityEngine.Vector2(22f, 14.6f)) != new UnityEngine.Vector2(22f, 14.6f)
+warp 22,13.4
+key UpArrow 1500
+wait 2
+expect scene S04_2
+warp 2,14.4
+key UpArrow 1500
+expect within 8 UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "S04_3"
+reload
+wait 2
+expect scene S04_3
+expect no-error

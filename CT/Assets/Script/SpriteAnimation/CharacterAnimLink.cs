@@ -66,6 +66,12 @@ public class CharacterAnimLink : MonoBehaviour
     /// <summary> 動いているとみなしているか </summary>
     public bool IsMoving => movingTimer > 0.0f;
 
+    /// <summary> 動いても向きを変えない（後ずさり・横へよける演出の間だけ） </summary>
+    public bool HoldFacing { get; set; }
+
+    /// <summary> 動いても立ち姿のまま（小舟など、乗り物に乗っている間だけ） </summary>
+    public bool HoldIdle { get; set; }
+
     //=====================================================================
     // Unity
     //=====================================================================
@@ -83,6 +89,8 @@ public class CharacterAnimLink : MonoBehaviour
         lastPosition = transform.position;
         movingTimer = 0.0f;
         actionClip = null;
+        HoldFacing = false;
+        HoldIdle = false;
         if(health != null) { health.OnDamaged += OnDamaged; }
     }
 
@@ -114,8 +122,9 @@ public class CharacterAnimLink : MonoBehaviour
             intent = movement.MoveDirection;
         }
 
-        if(intent != Vector2.zero) { anim.SetDirection(intent); }
-        else if(moved)             { anim.SetDirection(delta); }
+        if(HoldFacing)                  { }
+        else if(intent != Vector2.zero) { anim.SetDirection(intent); }
+        else if(moved)                  { anim.SetDirection(delta); }
 
         // Damage などを流している間は、流し終わるまで待つ
         if(actionClip != null)
@@ -124,7 +133,7 @@ public class CharacterAnimLink : MonoBehaviour
             actionClip = null;
         }
 
-        string clip = IsMoving && anim.Has(walkClip) ? walkClip : idleClip;
+        string clip = IsMoving && !HoldIdle && anim.Has(walkClip) ? walkClip : idleClip;
         anim.Play(clip);
     }
 

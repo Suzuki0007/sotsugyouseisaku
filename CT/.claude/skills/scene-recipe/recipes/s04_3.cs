@@ -1,0 +1,38 @@
+// S04_3「分かれ道」：来た道が閉まる → 壁の装置に触れるとランプが灯って消える → 左の廊下＝S05 → 右の廊下＝S06 → 2 つ直すと装置が回り、来た道が開く（S04_2 へ戻れる）
+// @helpers
+// @tiledmap
+Hall("S04_3", "分かれ道", new[]{ new[]{-4, 10, 28, 2}, new[]{3, 10, 18, 3}, new[]{3, 8, 3, 2}, new[]{9, 8, 6, 2}, new[]{18, 8, 3, 2}, new[]{24, 10, 4, 2} }, 0f, 6.6f, 24f, "喪失", 0.6f, 0.45f, 4.4f); RY = 8;
+foreach (var f in new[]{ "Flag_S04_3_Seen", "Flag_S04_3_Open", "Flag_S04_3_West" }) MakeFlag(f);
+South(11); Walls(); RC = 12f; Spawn(RC, 8.9f); SpawnAt("S04_3_FromWest", 3.8f, 11f); SpawnAt("S04_3_FromEast", 20.2f, 11f);
+foreach (var p in new[]{ new[]{7f, 8.4f, 3f, 12f}, new[]{8.2f, 7.4f, 1.8f, -20f}, new[]{17f, 8.4f, 3f, -12f}, new[]{15.8f, 7.4f, 1.8f, 20f} }) Cog("闇の中の歯車", 1, p[0], p[1], p[2], p[3], 10, new UnityEngine.Color(0.6f, 0.48f, 0.44f)); foreach (var x in new[]{ 7.5f, 16.5f }) { var g = Lamp("闇の底の明かり", x, 8.6f, 0.8f, 3f, null); g.GetComponent<UnityEngine.Rendering.Universal.Light2D>().color = new UnityEngine.Color(1f, 0.6f, 0.35f); }
+SkyCog(RC, RT + 4.6f, 7f, 3f); SkyCog(5f, RT + 4.2f, 4.2f, -5f); SkyCog(19.4f, RT + 4.2f, 3.6f, 6f); Win(6f, 1.2f); Win(18f, 1.2f); Pipe("奥の壁の管（左）", 3, 10, RT + 2); Pipe("奥の壁の管（右）", 13, 20, RT + 2); var glowL = PipeGlow("左の管の光", 3, 10, RT + 2, 4); var glowR = PipeGlow("右の管の光", 13, 20, RT + 2, 4); System.Array.Reverse(glowR); Held();
+// 管のバルブ（止まっている → 回る）
+System.Func<string, float, float, UnityEngine.GameObject[]> Valve = (n, x, sp) => { var a = Cog(n + "（止まっている）", 2, x, RT + 2.5f, 1.2f, 0f, 8, new UnityEngine.Color(0.62f, 0.58f, 0.62f)); var b = Cog(n + "（回る）", 2, x, RT + 2.5f, 1.2f, sp, 8, new UnityEngine.Color(1f, 0.88f, 0.7f)); b.SetActive(false); return new[]{ a, b }; };
+var valL = Valve("左のバルブ", 4.2f, 60f); var valR = Valve("右のバルブ", 19.8f, -60f); var sideL = WLamp(7.6f, 0.8f); var sideR = WLamp(16.4f, 0.8f);
+Prop("割れた板", 19.6f, 11.8f).transform.localScale = new UnityEngine.Vector3(0.7f, 0.7f, 1f); Prop("歯車（立てる）", 4.2f, 12.3f); Prop("がれき", 4f, 9f); Prop("がれき", 19.6f, 8.8f); Rail(3, 5); Rail(18, 20); Fog(8f, 10f, 1f);
+// 壁の装置（歯車）と 2 つのランプ
+var still = Cog("装置の歯車（止まっている）", 1, RC, RT + 1.5f, 2.4f, 0f, 6, new UnityEngine.Color(0.6f, 0.57f, 0.62f)); var turn = Cog("装置の歯車（回る）", 1, RC, RT + 1.5f, 2.4f, 30f, 6, new UnityEngine.Color(1f, 0.88f, 0.7f)); turn.SetActive(false);
+var rigL = Rig("左のランプ", new[]{ WLamp(RC - 2.2f, 1.4f) }); var rigR = Rig("右のランプ", new[]{ WLamp(RC + 2.2f, 1.4f) });
+var back = Gate(RC, 6.4f);   // 来た道をふさぐ扉
+var sigle = Sigle(14.2f, 10.8f); sigle.GetComponent<UnityEngine.SpriteRenderer>().sprite = Spr("Assets/res_kari/kari_player/Sigle-behind.png");
+var stopL = Block("左の廊下（まだ通れない）", 2.4f, 11f, 1f, 2.6f); var stopR = Block("右の廊下（まだ通れない）", 21.6f, 11f, 1f, 2.6f);
+var look = GO("見る所：装置", RC, RT - 0.6f, null).transform; var left2 = GO("見る所：左の管", 7.4f, RT - 0.6f, null).transform; var right2 = GO("見る所：右の管", 16.6f, RT - 0.6f, null).transform; var south = GO("見る所：来た道", RC, 8f, null).transform;
+// 途中から再生しても、ランタンと助けられたことは済んだことにする（S04_2 に戻ったとき最初の場面に戻らない）
+System.Action Past = () => { SetF("Flag_S04_2_Lantern"); SetF("Flag_S04_2_Done"); };
+System.Action<UnityEngine.GameObject[], UnityEngine.GameObject[]> Flow = (val, gl) => { Se("SE-22_Puzzle/Se_codelock_tick"); Swap(new[]{ val[1] }, new[]{ val[0] }); Shake(0.06f, 0.8f, false); Wait(0.7f); foreach (var p in gl) { Show(p); Se("SE-22_Puzzle/Se_candle_light"); Wait(0.4f); } };
+When(new[]{ new object[]{ "Flag_TC_WestPipeOn", false }, new object[]{ "Flag_S04_3_Seen", false } }); Past();
+Open(2f); Se("SE-06_Door/Se_door_force_open"); Shake(0.2f, 0.8f, false); Face(1); Wait(0.8f); Face(0); Bars(1f, look, 1.6f, true); Wait(1f); SFace(sigle, 1); Wait(0.8f); SFace(sigle, 0); EndBars(0.8f);
+Seq("装置に触れる"); Face(0); Shake(0.05f, 0.5f, true); Back(0f, -0.4f, 0.4f); Bars(1.05f, look, 1f, true); Se("SE-22_Puzzle/Se_candle_light"); Light(rigL, true, 0.8f, true); Light(rigR, true, 0.8f, true); Wait(1.8f); Light(rigL, false, 1.2f, false); Light(rigR, false, 1.2f, false); Wait(1.2f);
+Bars(1.2f, left2, 2f, true); Se("仮/Se_kari_song_1"); Wait(0.9f); Se("仮/Se_kari_snap"); Mute(true); Wait(0.9f); Mute(false); Bars(1.2f, right2, 2.4f, true); Se("仮/Se_kari_cry_harmonica"); Wait(2f); Bars(1.1f, null, 1.6f, true);
+SFace(sigle, 2); Face(3); Wait(0.9f); Say("歌がふたつ足りない、\nと男は言った。"); EndBars(0.8f); SetF("Flag_S04_3_Seen"); EV.AddComponent<AutoSaveEventAction>();
+var z = Zone("装置", RC, RT - 1f, 4f, 1.8f, 0, "さわる"); Swap(new UnityEngine.GameObject[0], new[]{ z, stopL });
+Seq("着いたとき（S05 をまだ直していない）"); When(new[]{ new object[]{ "Flag_TC_WestPipeOn", false }, new object[]{ "Flag_S04_3_Seen", true } }); Past(); Fade(0, 0f); Swap(new UnityEngine.GameObject[0], new[]{ z, stopL }); SFace(sigle, 2); Fade(1, 1.2f);
+Seq("着いたとき（S05 を直したあと・2 回目から）"); When(new[]{ new object[]{ "Flag_S04_3_West", true }, new object[]{ "Flag_TC_EastPipeOn", false } }); Past(); Fade(0, 0f); Swap(new UnityEngine.GameObject[0], new[]{ z, stopL, stopR }); Light(rigL, true, 0f, false); SFace(sigle, 3); Fade(1, 1.2f);
+Seq("着いたとき（S05 を直した）"); When(new[]{ new object[]{ "Flag_TC_WestPipeOn", true }, new object[]{ "Flag_TC_EastPipeOn", false }, new object[]{ "Flag_S04_3_West", false } }); Past(); Fade(0, 0f); Swap(new UnityEngine.GameObject[0], new[]{ z, stopL, stopR }); SFace(sigle, 2); Fade(1, 1.4f); Bars(1f, left2, 1.4f, true); Flow(valL, glowL); Bars(1f, look, 1.2f, true); Se("SE-22_Puzzle/Se_candle_light"); Light(rigL, true, 0.8f, true); Wait(1.4f); SFace(sigle, 3); Wait(0.8f); EndBars(0.8f); SetF("Flag_S04_3_West"); EV.AddComponent<AutoSaveEventAction>();
+// 2 つ直した：装置が回る → 来た道が開く → 男が先に戻る
+Seq("着いたとき（来た道が開く）"); When(new[]{ new object[]{ "Flag_TC_WestPipeOn", true }, new object[]{ "Flag_TC_EastPipeOn", true }, new object[]{ "Flag_S04_3_Open", false } }); Past(); Fade(0, 0f); Swap(glowL, new[]{ z, stopL, stopR }); Swap(new[]{ valL[1] }, new[]{ valL[0] }); Light(rigL, true, 0f, false); SFace(sigle, 3); Fade(1, 1.4f); Bars(1f, right2, 1.4f, true); Flow(valR, glowR); Bars(1f, look, 1.2f, true); Se("SE-22_Puzzle/Se_candle_light"); Light(rigR, true, 0.8f, true); Wait(1.2f); Se("SE-22_Puzzle/Se_codelock_tick"); Swap(new[]{ turn }, new[]{ still }); Shake(0.1f, 1f, false); Wait(1.2f); Bars(1f, south, 1.4f, true); Se("SE-22_Puzzle/Se_door_open"); Shake(0.14f, 1f, false); Swap(new UnityEngine.GameObject[0], back); Wait(0.8f); SWalk(sigle, -2.2f, 0f, 1.4f); SWalk(sigle, 0f, -3.8f, 2.4f); Hide(sigle); EndBars(0.8f); SetF("Flag_S04_3_Open"); EV.AddComponent<AutoSaveEventAction>();
+Seq("着いたとき（来た道は開いている）"); When(new[]{ new object[]{ "Flag_S04_3_Open", true } }); Past(); Fade(0, 0f); Swap(new[]{ turn }, new[]{ z, stopL, stopR, still, sigle, back[0], back[1] }); Light(rigL, true, 0f, false); Light(rigR, true, 0f, false); Fade(1, 1.2f);
+Held(); { var sh = new System.Collections.Generic.List<UnityEngine.GameObject>(glowL); sh.Add(valL[1]); React("Flag_S04_3_West", sh.ToArray(), new[]{ valL[0], stopL, stopR, z }); sh = new System.Collections.Generic.List<UnityEngine.GameObject>(glowR); sh.AddRange(glowL); sh.Add(valL[1]); sh.Add(valR[1]); sh.Add(turn); React("Flag_S04_3_Open", sh.ToArray(), new[]{ valL[0], valR[0], still, back[0], back[1], stopL, stopR, z }); }
+System.Action<string, float, float, float, float, string, string> Side = (n, x, y, w, h, spawn, scene) => { Seq("出口 → " + n); Fade(0, 1f); var a = EV.AddComponent<SceneChangeEventAction>(); SetProp(a, "sceneName", scene); SetProp(a, "spawnPointId", spawn); Zone("出口（" + n + "）", x, y, w, h, 1, ""); };
+Side("S05", 1f, 11f, 1f, 2.4f, "Stage1_4W_Entrance", "S05"); Side("S06", 23f, 11f, 1f, 2.4f, "Stage1_4E_Entrance", "S06"); Side("S04_2", RC, 6.9f, 1.8f, 0.8f, "S04_2_FromHall", "S04_2");
+Finish(); return Log.ToString();

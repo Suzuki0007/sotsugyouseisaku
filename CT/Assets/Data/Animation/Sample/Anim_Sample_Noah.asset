@@ -17,13 +17,13 @@ MonoBehaviour:
   - name: Idle
     directionMode: 1
     down:
-    - {fileID: -2397078625104975803, guid: 931d819f830aa104f8b3f28b7185050b, type: 3}
+    - {fileID: 2820836115076220717, guid: 931d819f830aa104f8b3f28b7185050b, type: 3}
     up:
-    - {fileID: -5715957288639430718, guid: 170f24635ce422e4abb63a938263c669, type: 3}
+    - {fileID: 1166987043153133649, guid: 170f24635ce422e4abb63a938263c669, type: 3}
     left:
-    - {fileID: 5893658483924868506, guid: ca3917da6eeb37e45932cfda98d769c1, type: 3}
+    - {fileID: -1672355047683435745, guid: ca3917da6eeb37e45932cfda98d769c1, type: 3}
     right:
-    - {fileID: 7059661818181411105, guid: 58959b83057c1624586e227ac77935a6, type: 3}
+    - {fileID: -2615788197921333367, guid: 58959b83057c1624586e227ac77935a6, type: 3}
     fps: 8
     playMode: 0
     nextClip: 

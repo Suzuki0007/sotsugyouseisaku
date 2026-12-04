@@ -327,7 +327,7 @@ public static class ScenarioRunner
                 if(!Save.HasSlot) { Info(st, "no save session (save on first)"); break; }
                 GameSession.ReturnToTitle();
                 yield return 0.5;
-                foreach(var w in WaitUntil(() => !SceneFader.IsBusy && SceneManager.GetActiveScene().name == "Title", 10)) { yield return w; }
+                foreach(var w in WaitUntil(() => !SceneFader.IsBusy && GameSession.IsTitle(SceneManager.GetActiveScene().name), 10)) { yield return w; }
                 GameSession.Continue(Save.AutoSlot, "Stage1_1");
                 yield return 0.5;
                 foreach(var w in WaitUntil(() => !SceneFader.IsBusy && PlayerSwitchManager.Instance != null && PlayerSwitchManager.Instance.CurrentPlayer != null, 15)) { yield return w; }
@@ -337,7 +337,7 @@ public static class ScenarioRunner
             case "title":
                 GameSession.ReturnToTitle();
                 yield return 0.5;
-                foreach(var w in WaitUntil(() => SceneManager.GetActiveScene().name == "Title" && !SceneFader.IsBusy, 20)) { yield return w; }
+                foreach(var w in WaitUntil(() => GameSession.IsTitle(SceneManager.GetActiveScene().name) && !SceneFader.IsBusy, 20)) { yield return w; }
                 yield return 0.8;
                 break;
             case "capture":

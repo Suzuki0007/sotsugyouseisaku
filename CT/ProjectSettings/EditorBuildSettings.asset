@@ -38,6 +38,42 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Stage2_Rest.unity
     guid: 30b6b7b87f4071d4381df93610bcd9e3
+  - enabled: 1
+    path: Assets/Scenes/Tiledmap_Stage/S01.unity
+    guid: 5a24eed733f04134388b410cec914c5d
+  - enabled: 1
+    path: Assets/Scenes/Tiledmap_Stage/S02.unity
+    guid: 073f9e197b318c14db7edac87f7111cf
+  - enabled: 1
+    path: Assets/Scenes/Tiledmap_Stage/Title_Tiledmap.unity
+    guid: 86e03f9f7bde2084aba71149e119aed5
+  - enabled: 1
+    path: Assets/Scenes/Tiledmap_Stage/S03.unity
+    guid: 28b6760deb5e2fa4c80e0e902c7eb8a9
+  - enabled: 1
+    path: Assets/Scenes/Tiledmap_Stage/S04.unity
+    guid: 9d9224eea4ca08c44a12af681e3c23dd
+  - enabled: 1
+    path: Assets/Scenes/Tiledmap_Stage/S05.unity
+    guid: 62c3855e6582ef041b86fcbc5f0b05b6
+  - enabled: 1
+    path: Assets/Scenes/Tiledmap_Stage/S06.unity
+    guid: 2fc6aa0c86b8b8a409e54b80f8c5fb40
+  - enabled: 1
+    path: Assets/Scenes/Tiledmap_Stage/S07.unity
+    guid: e839f7820329b1e4d97f1fe4961b700c
+  - enabled: 1
+    path: Assets/Scenes/Tiledmap_Stage/S08.unity
+    guid: 93e0ec3591f69e44bb109155791edc37
+  - enabled: 1
+    path: Assets/Scenes/Tiledmap_Stage/S09.unity
+    guid: b43c38d27a1232145a0c2cd7f19ecd87
+  - enabled: 1
+    path: Assets/Scenes/Tiledmap_Stage/S04_2.unity
+    guid: 7903b888d5078dd42842eeab732c7f4d
+  - enabled: 1
+    path: Assets/Scenes/Tiledmap_Stage/S04_3.unity
+    guid: 539872a6a5008234b854577c065fa292
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}

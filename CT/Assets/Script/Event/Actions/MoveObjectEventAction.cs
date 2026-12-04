@@ -85,6 +85,14 @@ public class MoveObjectEventAction : EventAction
     [Tooltip("順番に実行するとき、動き終わってから次の部品へ進む")]
     private bool waitUntilDone = true;
 
+    [SerializeField, Label("向きを変えない（後ずさり）")]
+    [Tooltip("ノア・シグルを動かすとき、今の向きのまま動かす（出来事に驚いて一歩下がる など）")]
+    private bool keepFacing = false;
+
+    [SerializeField, Label("歩く動きをしない（乗り物に乗る）")]
+    [Tooltip("ノア・シグルを動かすとき、向きも変えず、立ち姿のまま運ばれる（小舟など）")]
+    private bool keepIdle = false;
+
     // 置いた位置（最初に動かすときに覚える）
     private Vector3? home;
 
@@ -141,6 +149,9 @@ public class MoveObjectEventAction : EventAction
     {
         if(!home.HasValue) { home = target.position; }
 
+        CharacterAnimLink link = keepFacing || keepIdle ? target.GetComponentInChildren<CharacterAnimLink>() : null;
+        if(link != null) { link.HoldFacing = true; link.HoldIdle = keepIdle; }
+
         Vector3 from = type == MoveType.FromOffset ? home.Value + (Vector3)offset : home.Value;
 
         SetPosition(from);
@@ -154,6 +165,12 @@ public class MoveObjectEventAction : EventAction
         }
 
         SetPosition(EndPosition());
+        if(link != null)
+        {
+            yield return null;   // 最後に動いた分の向きも変えない
+            link.HoldFacing = false;
+            link.HoldIdle = false;
+        }
     }
 
     private Vector3 EndPosition()

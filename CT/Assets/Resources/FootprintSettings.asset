@@ -15,6 +15,9 @@ MonoBehaviour:
   scenes:
   - Stage1_0
   - Stage1_1
+  - S02
+  - S03
+  - S04
   sprite: {fileID: 0}
   color: {r: 0.22, g: 0.16, b: 0.1, a: 0.5}
   size: 1

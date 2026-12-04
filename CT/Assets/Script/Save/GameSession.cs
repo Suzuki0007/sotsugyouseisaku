@@ -29,6 +29,14 @@ public static class GameSession
     /// </summary>
     public const string TitleSceneName = "Title";
 
+    /// <summary>
+    /// Tiledmap_Stage フォルダのシーン用のタイトル画面（はじめから＝S01）
+    /// </summary>
+    public const string TiledmapTitleSceneName = "Title_Tiledmap";
+
+    // このフォルダのシーンからは、Tiledmap 用のタイトルへ戻る
+    private const string TiledmapFolder = "/Tiledmap_Stage/";
+
     //=====================================================================
     // プロパティ
     //=====================================================================
@@ -143,7 +151,7 @@ public static class GameSession
 
         PlayerSpawnPoint.PendingSpawnPointId = null;
         PlayerSpawnPoint.PendingPosition = null;
-        SceneFader.Instance.FadeAndLoad(TitleSceneName);
+        SceneFader.Instance.FadeAndLoad(CurrentTitleScene());
     }
 
     /// <summary>
@@ -215,6 +223,22 @@ public static class GameSession
     //=====================================================================
 
     /// <summary>
+    /// タイトル画面のシーンか
+    /// </summary>
+    public static bool IsTitle(string sceneName)
+    {
+        return sceneName == TitleSceneName || sceneName == TiledmapTitleSceneName;
+    }
+
+    /// <summary>
+    /// 今のシーンから戻るタイトル（Tiledmap_Stage フォルダの中なら専用のタイトル、ほかは元のタイトル）
+    /// </summary>
+    private static string CurrentTitleScene()
+    {
+        return SceneManager.GetActiveScene().path.Contains(TiledmapFolder) ? TiledmapTitleSceneName : TitleSceneName;
+    }
+
+    /// <summary>
     /// 前のプレイの状態を、今の Save の内容に入れ替える
     /// </summary>
     private static void ResetRuntimeState()
@@ -232,7 +256,7 @@ public static class GameSession
     {
         if(!Save.HasSlot) { return; }
         if(SceneFader.IsBusy) { return; }
-        if(SceneManager.GetActiveScene().name == TitleSceneName) { return; }
+        if(IsTitle(SceneManager.GetActiveScene().name)) { return; }
 
         PlayTime += deltaTime;
     }

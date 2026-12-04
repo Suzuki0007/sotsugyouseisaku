@@ -4,6 +4,7 @@
 #   run.ps1 -Recipe stage1_2_door        run recipes/stage1_2_door.cs
 #   run.ps1 -Recipe my_recipe -Timeout 180
 # A recipe that contains the line "// @helpers" gets recipes/_helpers.cs prepended (shared lambdas).
+# "// @tiledmap" also prepends recipes/_tiledmap.cs (Tiledmap_Stage S01-S09).
 # Refuses while in play mode or when the active scene has unsaved changes (recipes open and save scenes).
 # The combined file is written to %TEMP% (outside Assets, so no import is triggered).
 # ASCII only.
@@ -17,7 +18,7 @@ param(
 $dir = Join-Path $PSScriptRoot "..\recipes"
 
 if ($List -or -not $Recipe) {
-    Get-ChildItem $dir -Filter *.cs | Where-Object { $_.Name -ne "_helpers.cs" } | ForEach-Object {
+    Get-ChildItem $dir -Filter *.cs | Where-Object { $_.Name -notlike "_*" } | ForEach-Object {
         $first = (Get-Content $_.FullName -Encoding utf8 -TotalCount 1)
         Write-Output ("{0,-28} {1}" -f $_.BaseName, $first)
     }
@@ -34,6 +35,9 @@ if ($guard.StartsWith("DIRTY")) { Write-Output "[ERROR] the open scene has unsav
 Write-Output "open scene before: $guard"
 
 $body = [IO.File]::ReadAllText($path, [Text.Encoding]::UTF8)
+if ($body -match "//\s*@tiledmap") {
+    $body = [IO.File]::ReadAllText((Join-Path $dir "_tiledmap.cs"), [Text.Encoding]::UTF8) + "`n" + $body
+}
 if ($body -match "//\s*@helpers") {
     $helpers = [IO.File]::ReadAllText((Join-Path $dir "_helpers.cs"), [Text.Encoding]::UTF8)
     $body = $helpers + "`n" + $body

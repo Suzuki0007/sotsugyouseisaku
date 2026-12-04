@@ -37,6 +37,7 @@ public static class EventActionCatalog
         { "CameraLookEventAction",     ("会話・演出", "カメラを向ける") },
         { "DarknessEventAction",       ("会話・演出", "暗さ・視界を変える") },
         { "CinemaEventAction",         ("会話・演出", "シネマ演出（上下の帯）") },
+        { "ChorusEventAction",         ("会話・演出", "声を合わせる") },
         { "SubtitleEventAction",       ("会話・演出", "字幕") },
         { "MoodChangeEventAction",     ("会話・演出", "色調を変える") },
         { "MoodResetEventAction",      ("会話・演出", "色調を戻す") },

@@ -1,0 +1,55 @@
+# Tiledmap_Stage 第一章の後半（S08〜S09）：博士の記録 → 光る太鼓を 4 回たたく → 左腕が止まる → 第一章おわり（暗転のまま。ロードしても）
+scene S08
+save on
+wait 3
+wait until 20 !EventSequence.IsBusy
+warp 9.5,9.6
+wait 0.5
+key E
+expect within 4 EventSequence.IsBusy
+wait until 20 !EventSequence.IsBusy
+warp 7,11.9
+wait 0.5
+key E
+wait 1
+wait until 15 !EventSequence.IsBusy
+warp 9.3,11.9
+wait 0.5
+key E
+wait 1
+wait until 15 !EventSequence.IsBusy
+warp 11.4,11.9
+wait 0.5
+key E
+wait 1
+wait until 15 !EventSequence.IsBusy
+warp 13.3,11.9
+wait 0.5
+key E
+expect within 4 EventSequence.IsBusy
+wait until 40 !EventSequence.IsBusy
+reload
+wait 3
+wait until 20 !EventSequence.IsBusy
+expect scene S08
+warp 3.6,13.4
+key UpArrow 1500
+expect within 8 UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "S09"
+wait 4
+wait until 8 !EventSequence.IsBusy
+key RightArrow 1500
+expect within 4 EventSequence.IsBusy
+expect eval UnityEngine.Object.FindAnyObjectByType<CinemaMode>() == null || !UnityEngine.Object.FindAnyObjectByType<CinemaMode>().IsActive      # 寄らない（見逃してよい）
+wait until 30 !EventSequence.IsBusy
+expect eval !EventSequence.IsBusy
+warp 23,13.4
+key UpArrow 1500
+expect within 30 GameFlags.Get(UnityEditor.AssetDatabase.LoadAssetAtPath<GameFlag>("Assets/Data/Flags/Flag_S09_Done.asset"))
+wait 2
+reload
+wait 2
+expect within 4 EventSequence.IsBusy
+wait 3
+expect eval EventSequence.IsBusy
+expect scene S09
+expect no-error

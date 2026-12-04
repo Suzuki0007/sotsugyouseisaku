@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d9900214591d1b4bbc257f57d9e0ee0, type: 3}
+  m_Name: "\u58C1\u306E\u7D20\u6750_\u767D\u3044\u5854"
+  m_EditorClassIdentifier: Assembly-CSharp::WallStyle
+  face: {fileID: 11400000, guid: 318c4f8365f0958488fac6f68b6b62d8, type: 2}
+  faceRows: 3
+  tint: {r: 1, g: 1, b: 1, a: 1}
+  rimDown: {fileID: 11400000, guid: 8f781095a5b95d54c831c34c644a9711, type: 2}
+  rimUp: {fileID: 11400000, guid: f2d9784be74684a4a99d3c4272492562, type: 2}
+  rimLeft: {fileID: 11400000, guid: b507c0a414ebf8745916a37c439e1366, type: 2}
+  rimRight: {fileID: 11400000, guid: 8be5d64829686ca4390329754b2d8fa9, type: 2}
+  crumbleRight: {fileID: 11400000, guid: 3f3c806597078e447b887eeaf97c9d45, type: 2}
+  crumbleLeft: {fileID: 11400000, guid: b84803f3d29abd84999bb3550e21a0b5, type: 2}
