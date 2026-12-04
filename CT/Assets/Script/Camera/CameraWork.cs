@@ -33,6 +33,7 @@ public class CameraWork : MonoBehaviour
     private Vector2 targetPoint;
     private Transform targetFollow;
     private Behaviour pixelPerfect;   // 寄る・引く間だけ止めた Pixel Perfect Camera
+    private Rect keptRect;            // 止める前のカメラの写す範囲（4:3 の枠）
 
     /// <summary> カメラワーク中か（確かめ用） </summary>
     public bool IsActive => active;
@@ -71,7 +72,11 @@ public class CameraWork : MonoBehaviour
         if(!Mathf.Approximately(zoom, 1.0f) && pixelPerfect == null && TryGetComponent(out UnityEngine.Rendering.Universal.PixelPerfectCamera ppc) && ppc.enabled)
         {
             pixelPerfect = ppc;
+            // 12-04：Pixel Perfect Camera は止めるとカメラの写す範囲（cam.rect）を画面全体に戻す → 4:3 の枠が消えて画面が横に広がり、
+            // カメラの止まる端も変わって、戻ったときに 3 マスほどカクッと跳んだ。止める前の範囲を覚えて、止めたあとに書き戻す
+            keptRect = cam.rect;
             ppc.enabled = false;
+            cam.rect = keptRect;
         }
         active = true;
         returning = false;

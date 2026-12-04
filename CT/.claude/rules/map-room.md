@@ -92,7 +92,7 @@ paths:
 - 波打ち際は設計図（MapPlan）が付けるので、つながるタイルにはしていない。床・砂の柄違いを混ぜるのは、柄違いの絵が届いてから。
 
 ## マップ演出（カメラ・動く物・光のできごと。11-29、`Docs/マップ演出のプラン.md`・手順書 `Docs/マップ演出の作り方.md`）
-- **カメラワーク** `Camera/CameraWork`（`CameraWork.Get()` がマップのカメラに付ける）：FocusCamera の LateUpdate のあと（`DefaultExecutionOrder(1000)`）に位置と orthographicSize を上書き。**FocusCamera は変えていない**（成田さんのコード）。戻すときは FocusCamera が毎フレーム書く位置へ寄せる。寄る・引く間は Pixel Perfect Camera を止める（Test_Mapchip は PPC がオンで、止めないと大きさが変わらなかった）。
+- **カメラワーク** `Camera/CameraWork`（`CameraWork.Get()` がマップのカメラに付ける）：FocusCamera の LateUpdate のあと（`DefaultExecutionOrder(1000)`）に位置と orthographicSize を上書き。**FocusCamera は変えていない**（成田さんのコード）。戻すときは FocusCamera が毎フレーム書く位置へ寄せる。寄る・引く間は Pixel Perfect Camera を止める（Test_Mapchip は PPC がオンで、止めないと大きさが変わらなかった）。**PPC は止めるとカメラの写す範囲（`cam.rect`）を画面全体に戻す**ので、止める前の範囲を覚えて書き戻す（12-04：広間で 4:3 の枠が消えて画面が横に広がり、カメラの止まる端が変わって、戻し終わりに 3 マスほどカクッと跳んでいた）。カメラの動きを確かめるときは、毎フレームの位置・大きさ・`cam.aspect` を記録して跳びを探す（テスト用の記録の部品を `Assets/__ClaudeTest/` に置く。シナリオの片付けで消えるので毎回置き直す）。
 - **1 枚絵の「シネマの帯を出したまま」（StillShow の `holdCinemaBars`）とカメラワークを同じイベントで使わない**：CinemaMode も orthographicSize を戻すのでぶつかり、帯が引っ込むまで（数秒）`CinemaMode.IsBusy` で調べられなくなった（11-29、E2 の弁が E で動かなかった原因）。マップ演出の型と演出の館の 1 枚絵はオフ。
 - セーブのキー：`LightRig/<シーン>/<ID>`（状態の名前）・`Mover/<シーン>/<ID>`・`Break/<シーン>/<ID>`・`FadeAway/<シーン>/<ID>`（セーブするときだけ）。どれも Start でセーブ（＋条件）から形を決める＝ロードしても動いた・壊れた・灯したまま。部品の Restore は使わない。
 - 歩ける範囲を変えるのは **WalkAreaExclude（歩ける範囲の子）の表示・非表示**（動く物の「終わったら非表示」、壊れる物の「壊れる前」）。WalkArea は Awake で形を読むが、表示の切り替えは効く。
