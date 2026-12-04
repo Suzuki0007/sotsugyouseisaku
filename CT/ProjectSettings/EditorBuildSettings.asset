@@ -38,6 +38,15 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Stage2_Rest.unity
     guid: 30b6b7b87f4071d4381df93610bcd9e3
+  - enabled: 1
+    path: Assets/Scenes/Stage1_Hall.unity
+    guid: b9e51e4b24f6dba4fafe26c6fa99ec49
+  - enabled: 1
+    path: Assets/Scenes/Prologue_Shore.unity
+    guid: 7c7b2e7ca9bb43f4ab807103ed0934af
+  - enabled: 1
+    path: Assets/Scenes/Prologue_Dark.unity
+    guid: 118a3ac4fe95621408f6fd44f9e16356
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}

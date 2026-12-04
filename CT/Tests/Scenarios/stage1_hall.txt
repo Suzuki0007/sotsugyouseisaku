@@ -1,0 +1,52 @@
+# 広間（Stage1_Hall。2026-12-04）：着く → 見上げる（E06）→ 仮の台で 3 部屋を「直したことにする」（E キー）→ 穴が 1 つずつ灯る
+# → 3 つ灯ると楽器が一節鳴る（E12）・色が戻る・音楽生物が集まる・奥の門が開いて光の道が灯る → ロードしても直ったまま
+scene Stage1_Hall
+save on
+wait 1
+expect within 4 EventSequence.IsBusy                     # 見上げる
+wait until 30 !EventSequence.IsBusy
+expect within 5 GameFlags.Get(UnityEditor.AssetDatabase.LoadAssetAtPath<GameFlag>("Assets/Data/Flags/Flag_Hall_Arrived.asset"))
+expect within 3 UnityEngine.GameObject.Find("シグル（奥の扉の前で待つ）") != null
+# ---- 1 つめ（左＝止まった歌の部屋）----
+warp 8.0,8.6                                # 仮の台（左）の前
+wait 0.5
+key E
+expect within 4 GameFlags.Get(UnityEditor.AssetDatabase.LoadAssetAtPath<GameFlag>("Assets/Data/Flags/Flag_Hall_Fixed1.asset"))
+expect within 10 GameFlags.Get(UnityEditor.AssetDatabase.LoadAssetAtPath<GameFlag>("Assets/Data/Flags/Flag_Hall_Lit1.asset"))
+expect within 20 GameFlags.Get(UnityEditor.AssetDatabase.LoadAssetAtPath<GameFlag>("Assets/Data/Flags/Flag_Hall_Stage1.asset"))      # 楽器の下の段が目覚める
+wait until 20 !EventSequence.IsBusy
+capture stage1_hall_lit1
+# ---- 2 つめ（真ん中＝書斎）----
+warp 9.6,8.6                                # 仮の台（真ん中）の前
+wait 0.5
+key E
+expect within 15 GameFlags.Get(UnityEditor.AssetDatabase.LoadAssetAtPath<GameFlag>("Assets/Data/Flags/Flag_Hall_Lit2.asset"))
+expect within 20 GameFlags.Get(UnityEditor.AssetDatabase.LoadAssetAtPath<GameFlag>("Assets/Data/Flags/Flag_Hall_Stage2.asset"))      # 中の段
+wait 1
+capture stage1_hall_stage2
+wait until 20 !EventSequence.IsBusy
+# ---- 3 つめ（右＝水の部屋）→ 全部直る ----
+warp 15.4,8.6                               # 仮の台（右）の前
+wait 0.5
+key E
+expect within 10 GameFlags.Get(UnityEditor.AssetDatabase.LoadAssetAtPath<GameFlag>("Assets/Data/Flags/Flag_Hall_Lit3.asset"))
+expect within 20 GameFlags.Get(UnityEditor.AssetDatabase.LoadAssetAtPath<GameFlag>("Assets/Data/Flags/Flag_Hall_Stage3.asset"))      # 上の段
+expect within 30 GameFlags.Get(UnityEditor.AssetDatabase.LoadAssetAtPath<GameFlag>("Assets/Data/Flags/Flag_Hall_Sung.asset"))
+wait until 40 UnityEngine.GameObject.Find("奥の門（開いている。扉は左右の壁の中）") != null   # 門が開いた
+wait 1.5
+capture stage1_hall_gate
+wait until 40 !EventSequence.IsBusy
+expect flag Flag_Hall_AllDone on
+capture stage1_hall_alldone
+expect eval UnityEngine.GameObject.Find("シグル（奥の扉の前で待つ）") == null
+expect eval UnityEngine.GameObject.Find("奥の門（閉じている）") == null
+expect eval UnityEngine.GameObject.Find("床の光の道（楽器の前 → 門）") != null
+expect eval UnityEngine.AudioListener.volume > 0.99f
+# ---- ロードしても困らないか ----
+reload
+wait 2
+expect eval !EventSequence.IsBusy
+expect eval UnityEngine.GameObject.Find("奥の門（閉じている）") == null
+expect eval UnityEngine.GameObject.Find("シグル（奥の扉の前で待つ）") == null
+expect eval UnityEngine.GameObject.Find("シグル（楽器に手を当てる。着く前）") == null
+expect no-error

@@ -1,0 +1,35 @@
+# 序章の闇（Prologue_Dark。2026-12-04）：直接再生 → 真っ暗（足元だけ）→ ランタンを E キーで拾う（明かりが広がる）→ E05（目が近づく → 壁が崩れて白い光
+# → 仮面の青年「帰れ。」の間だけ音が澄む → 扉 A を壊して先へ）→ ロードしても壊れたまま → 北の扉 A から広間（Stage1_Hall の南）へ
+scene Prologue_Dark
+save on
+wait 1
+wait until 15 !EventSequence.IsBusy
+flag Flag_Pro_DarkArrived on                # save on が着いた直後のイベントで立てたフラグを消すため（rules/tests.md）
+expect eval StageDarkness.Active != null && StageDarkness.Active.Darkness > 0.95f
+capture prologue_dark_start
+warp 9.4,8.0                                # ランタンの前（足元が拾う範囲に入る）
+wait 0.5
+key E
+expect within 4 GameFlags.Get(UnityEditor.AssetDatabase.LoadAssetAtPath<GameFlag>("Assets/Data/Flags/Flag_Pro_Lantern.asset"))
+expect within 4 StageDarkness.Active.Radius > 2.5f
+# ---- E05 出会い ----
+expect within 15 UnityEngine.GameObject.Find("仮面の青年（シグル。壁の穴の光の中に立つ）") != null
+expect within 12 HearingFilter.Cutoff > 15000f            # 「帰れ。」の間だけ澄む
+capture prologue_dark_sigle
+wait until 40 GameFlags.Get(UnityEditor.AssetDatabase.LoadAssetAtPath<GameFlag>("Assets/Data/Flags/Flag_Pro_SigleMet.asset"))
+wait until 15 !EventSequence.IsBusy
+expect within 4 HearingFilter.Cutoff < 4000f              # また少しこもる
+expect eval UnityEngine.GameObject.Find("扉 A（閉じている。シグルが壊す）") == null
+expect eval UnityEngine.GameObject.Find("仮面の青年（シグル。壁の穴の光の中に立つ）") == null
+# ---- ロードしても困らないか ----
+reload
+wait 2
+expect eval !EventSequence.IsBusy
+expect eval UnityEngine.GameObject.Find("扉 A（閉じている。シグルが壊す）") == null
+expect eval UnityEngine.GameObject.Find("崩れる壁（ひびから白い光が漏れる）") == null
+expect eval UnityEngine.GameObject.Find("壁の穴の白い光（崩れたあと）") != null
+expect reach 北
+# ---- 扉 A から広間へ ----
+warp 7,11.9                                 # 扉 A（北の出口）の上
+expect within 12 UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "Stage1_Hall"
+expect no-error

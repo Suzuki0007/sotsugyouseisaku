@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8fde97924fec5fc4193d96c21f0440c3, type: 3}
+  m_Name: Flag_Hall_Stage3
+  m_EditorClassIdentifier: Assembly-CSharp::GameFlag
+  id: Flag_Hall_Stage3
+  memo: "\u5E83\u9593\uFF1A\u697D\u5668\u306E\u4E0A\u306E\u6BB5\u304C\u52D5\u304D\u51FA\u3057\u305F\uFF083
+    \u3064\u76F4\u3057\u305F\u3002\u4E0A\u306E\u8272\u30FB\u4E0A\u306E\u6B6F\u8ECA\u30FB\u4E0A\u306E\u706F\u308A\u30FB\u4E0A\u306E\u7BA1\u306E\u53E3\u306E\u84B8\u6C17\u3002\u3053\u306E\u3042\u3068\u4E00\u7BC0\u9CF4\u308B\uFF09"
+  saved: 1

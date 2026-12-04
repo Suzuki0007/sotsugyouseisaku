@@ -46,6 +46,10 @@ public class SceneMoment : Intaractable, IInteractPrompt
     [Tooltip("すべて満たしているときだけ流す（空ならいつも）。「条件を満たしたとき」では、これがきっかけになる")]
     private GameCondition condition = new GameCondition();
 
+    [SerializeField, Label("着いた時点で満たしていれば流す")]
+    [Tooltip("きっかけが「条件を満たしたとき」のとき：シーンに着いた時点で、もう条件を満たしていても流す（ほかの部屋で直して戻ってきたとき、など）")]
+    private bool runIfMetOnArrive = false;
+
     [SerializeField, Label("一度だけ")]
     [Tooltip("オン：一度流れ終わったら、二度と流れない（終わったことはセーブする）")]
     private bool once = true;
@@ -90,6 +94,7 @@ public class SceneMoment : Intaractable, IInteractPrompt
     public Trigger TriggerKind { get => trigger; set => trigger = value; }
     public GameCondition Condition => condition;
     public bool Once { get => once; set => once = value; }
+    public bool RunIfMetOnArrive { get => runIfMetOnArrive; set => runIfMetOnArrive = value; }
     public GameFlag DoneFlag { get => doneFlag; set => doneFlag = value; }
     public bool AutoSave { get => autoSave; set => autoSave = value; }
     public float Delay { get => delay; set => delay = value; }
@@ -124,7 +129,8 @@ public class SceneMoment : Intaractable, IInteractPrompt
         // ロード：終わった場面は、見た目だけ終わった後にする
         if(done && sequence != null) { sequence.Restore(gameObject); }
         lastMet = CondMet();
-        if(trigger != Trigger.Arrive || !CanRun()) { yield break; }
+        bool arriveMet = trigger == Trigger.ConditionMet && runIfMetOnArrive && lastMet;
+        if((trigger != Trigger.Arrive && !arriveMet) || !CanRun()) { yield break; }
         // プレイヤーの生成など、ほかの Start が終わるのを待つ
         yield return null;
         Begin();
@@ -168,6 +174,8 @@ public class SceneMoment : Intaractable, IInteractPrompt
     private IEnumerator Run()
     {
         running = true;
+        // ほかのイベント（入力を止める流れ）が流れている間は待つ（着いたときの場面と、直した場面が続けて起きるときなど）
+        while(EventSequence.IsBusy) { yield return null; }
         if(delay > 0.0f) { yield return new WaitForSeconds(delay); }
         EventSequence seq = Sequence;
         seq.Play(gameObject);

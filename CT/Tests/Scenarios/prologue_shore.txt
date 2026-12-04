@@ -1,0 +1,31 @@
+# 序章の浜辺（Prologue_Shore。2026-12-04）：直接再生 → E01（手紙の 1 枚絵・宛名の字幕・小舟が着く）→ 音が少しこもる → 立ち止まると砂の模様
+# → 浜の奥で E03（塔を見上げる）→ ロード → E04 の追跡がもう一度始まる → 塔の扉（ゴール）→ Prologue_Dark へ
+scene Prologue_Shore
+save on
+wait 1
+expect within 4 EventSequence.IsBusy                     # E01
+wait until 45 !EventSequence.IsBusy
+expect within 5 GameFlags.Get(UnityEditor.AssetDatabase.LoadAssetAtPath<GameFlag>("Assets/Data/Flags/Flag_Pro_Landed.asset"))
+expect eval UnityEngine.GameObject.Find("ノア（舟の上。演出の間だけ）") == null
+expect within 3 HearingFilter.Cutoff < 4000f              # 着くたびに少しこもる
+expect near 12,8.6 1.5
+capture prologue_shore_landed
+# ---- 立ち止まると砂の模様（N8）----
+wait 5
+expect flag Flag_Pro_PatternSeen on
+# ---- E03 塔を見上げる（浜の奥の範囲）----
+warp 12,23.6                                # 見上げる範囲（y23）の上。足元が範囲に入る
+expect within 4 EventSequence.IsBusy
+wait until 40 GameFlags.Get(UnityEditor.AssetDatabase.LoadAssetAtPath<GameFlag>("Assets/Data/Flags/Flag_Pro_LookedUp.asset"))
+# ---- ロードしても追跡から（見上げたあとにオートセーブ）----
+reload
+wait 2
+expect scene Prologue_Shore
+expect within 3 HearingFilter.Cutoff < 4000f
+wait battle
+expect eval UnityEngine.GameObject.Find("黒い怪物（波打ち際から追ってくる。攻撃では倒れない）") != null
+capture prologue_shore_chase
+warp 12,29.4                                # 塔の扉の前（ゴール）
+expect within 12 UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "Prologue_Dark"
+expect flag Flag_Pro_Escaped on
+expect no-error

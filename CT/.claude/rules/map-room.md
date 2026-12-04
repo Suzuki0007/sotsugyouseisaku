@@ -108,6 +108,9 @@ paths:
 - `Map/Plan/Editor/MapchipSceneBuilder`（Tools > マップ > マップチップのシーンを作る（塔の中）・`Create(path, id, 名前, w, h)`／`BuildAndSave(result)`）。部屋の型の WalkArea を設計図の `walkArea` に渡す（仮の四角は消す）。出現位置は `<ID>_Entrance`。同じ名前のシーンがあれば中身だけ作り直す（設計図の Grid は残す）。
 - `Map/Look/PulseFx`（自動。水面の輪＝実行中に作る 64px の輪を横長に広げる・物の震え＝localPosition を戻す。確保なし〔輪は使い回し〕）・`VisibleSound`「音の見える揺れ」・`VibrateEventAction`「揺れで知らせる」。`ColorRestoreTarget` のきっかけに「演出の数値」（`Source.Value`＝番号 2）。`Gimmick/CollectSlotsView`「集める物の枠」（Screen Space Overlay・並び順 20・カメラの pixelRect の下の真ん中）。`Event/Actions/CharacterVisibleEventAction`「キャラを隠す・見せる」。
 
+## 立ち止まると浮かぶ模様（12-04 序章・N8）
+- `Map/Look/StillnessPattern`：範囲（BoxCollider2D は Awake で Rect にして切る）の中で操作中のキャラが止まる（1 フレームの動き 0.004 未満・`InputBlock.IsBlocked` でない）と、止まった所の足元に子の模様を置き、浮かぶまでの秒数のあと濃くなる。歩くとすぐ薄れる。初めて濃くなりきったらフラグ（寄り道）。模様の絵は Unlit で（暗い場所でも見える）。見本：`Prologue_Shore`（浜全体・`kari_pro_pattern`）。
+
 ## シーンの作業台（12-02〜、`Docs/プランナーがシーンを作る道具のプラン.md`・手順書 `Docs/シーンの作業台の使い方.md`）
 - **段階 1（完了）**：`SceneWorkbenchWindow`（Tools > シーンの作業台）・`PlanRoom`（設計図の子「部屋の形」）・`ExitLink`（出口の印）・`FlagQuickTools`（フラグの「＋」）。
 - **段階 2（完了）**：「塗る」タブ（`SceneWorkbenchWindow.Paint.cs`）・`MapLookRules`（見た目の決まり）・意味「水」「穴」（`PlanKind` 9・10）・`DecorBrush`／`DecorScatter`（飾りの筆と撒く）。アセットはレシピ `workbench_2_assets`。
